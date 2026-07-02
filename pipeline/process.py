@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Process AEI v3 raw data + external sources into one dashboard JSON payload."""
 # NOTE: paths below were parameterized for the public repo. Recreate the inputs:
-#   data/    -> the AEI v3 raw CSVs (aei_raw_claude_ai_*.csv, aei_raw_1p_api_*.csv)
-#   ext/     -> external downloads (see README "Rebuilding" for the exact curl commands)
-#   out/     -> outputs (dash_data.json, map_paths.json)
+#   data/    -> the AEI v3 raw CSVs   history/ -> later-release CSVs (see README)
+#   ext/     -> external downloads    out/     -> outputs
 
 import pandas as pd, numpy as np, json, re, math
 from collections import defaultdict

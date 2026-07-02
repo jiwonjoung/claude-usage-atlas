@@ -2,11 +2,13 @@
 
 **Live dashboard → https://jiwonjoung.github.io/claude-usage-atlas/**
 
-An independent, self-contained interactive explorer for the raw data behind Anthropic's third
-[Economic Index](https://www.anthropic.com/research) report: one week (Aug 4–11, 2025) of
-**964,494 Claude.ai conversations** across 172 countries and a privacy-preserved sample of
-**944,638 first-party API records**, classified against O*NET occupational tasks, request
-taxonomies, and human-AI collaboration patterns.
+An independent, self-contained interactive explorer for the raw data behind Anthropic's
+[Economic Index](https://www.anthropic.com/research). The detail tabs analyze the deepest
+release (Aug 4–11, 2025: **964,494 Claude.ai conversations** across 172 countries plus
+**944,638 first-party API records**); the **Trends tab spans five release windows over ten
+months** (Aug 2025, Nov 2025, Feb 2026, and monthly Apr–May 2026 — ~2.95M consumer
+conversations and ~2.9M API records in the published weekly counts alone), all classified
+against O*NET occupational tasks, request taxonomies, and human-AI collaboration patterns.
 
 The raw release contains only counts and percentages — every enrichment here was recomputed by
 joining external sources:
@@ -24,7 +26,8 @@ joining external sources:
 ## What's inside
 
 - **Overview** — headline KPIs; automation vs augmentation split (API 86% automation vs Claude.ai 51%); top use cases; income skew (high-income countries: 22% of people, 65% of usage)
-- **Findings** — five deeper results: the adoption-style gradient (automation share falls as adoption rises, r = −0.74), the Utah traffic anomaly, the internet-user denominator (Kenya reaches parity), school-calendar seasonality, and the API's bulk-classification second economy
+- **Findings** — five deeper results: the adoption-style gradient (automation share falls as adoption rises, r = −0.74), the Utah traffic anomaly (confirmed transient by later windows), the internet-user denominator (Kenya reaches parity), school-calendar seasonality, and the API's bulk-classification second economy
+- **Trends** — ten months across five windows: the widening delegation gap (API automation → ~94%), adoption trajectories (Israel converges from 8.5× to ~3×; India flat at 0.3×), the Utah anomaly resolving itself, and the new 2026 metrics (time dividend ~7×, work/personal/coursework split, artifact taxonomy)
 - **World** — choropleth (usage index / volume / automation), GDP-vs-adoption scatter (log-log slope 0.69, R² 0.71), per-country profiles, sortable rankings
 - **United States** — state tile map (DC 3.8×, Utah 3.8× lead per capita), state profiles
 - **Work & Tasks** — SOC occupation mix, top O*NET tasks, use-case explorer with country specialization (Brazil 6× on translation)
@@ -39,7 +42,15 @@ light/dark themes, CVD-validated palettes, tooltips everywhere, sortable table t
 The `pipeline/` scripts regenerate the dashboard from scratch:
 
 ```bash
-mkdir -p data ext out
+mkdir -p data ext out history
+# 0) later releases for the Trends tab (Hugging Face, CC-BY)
+HF="https://huggingface.co/datasets/Anthropic/EconomicIndex/resolve/main"
+curl -sL "$HF/release_2026_01_15/data/intermediate/aei_raw_claude_ai_2025-11-13_to_2025-11-20.csv" -o history/cai_2025-11.csv
+curl -sL "$HF/release_2026_01_15/data/intermediate/aei_raw_1p_api_2025-11-13_to_2025-11-20.csv"    -o history/api_2025-11.csv
+curl -sL "$HF/release_2026_03_24/data/aei_raw_claude_ai_2026-02-05_to_2026-02-12.csv"              -o history/cai_2026-02.csv
+curl -sL "$HF/release_2026_03_24/data/aei_raw_1p_api_2026-02-05_to_2026-02-12.csv"                 -o history/api_2026-02.csv
+curl -sL "$HF/release_2026_06_26/data/aei_claude_ai_2026-06-26.csv"                                -o history/cai_2026-06.csv
+curl -sL "$HF/release_2026_06_26/data/aei_1p_api_2026-06-26.csv"                                   -o history/api_2026-06.csv
 # 1) put the AEI v3 raw CSVs in data/ (from Anthropic's AEI release archive)
 # 2) fetch external sources into ext/
 curl -sL "https://api.worldbank.org/v2/country?format=json&per_page=400"                                    -o ext/wb_countries.json
@@ -55,13 +66,17 @@ curl -sL "https://download.geonames.org/export/dump/countryInfo.txt"            
 # 3) run the pipeline (needs python3 + pandas)
 python3 pipeline/process.py     # -> out/dash_data.json
 python3 pipeline/make_map.py    # -> out/map_paths.json
-python3 pipeline/inject.py      # atlas.html template + JSON -> final HTML
+python3 pipeline/trends.py      # -> out/trends.json (cross-window series)
+python3 pipeline/inject.py      # template + JSON payloads -> final HTML
 ```
 
 ## Read with care
 
-One week, Claude.ai Free & Pro only (no Enterprise/Team/Claude Code; API sample excludes
-Bedrock/Vertex). 15.7% of conversations aren't geolocated. Task classification is automated;
+Detail tabs: one week, Claude.ai Free & Pro only (no Enterprise/Team/Claude Code; API sample
+excludes Bedrock/Vertex); 15.7% of conversations aren't geolocated. Trends: coverage widens
+across windows (Free+Pro → +Max → +Cowork; weekly → monthly on a revised schema) — level
+shifts at the Feb→Apr 2026 boundary can be methodological, and request taxonomies are
+re-derived per release so only collaboration, adoption and O*NET measures are compared. Task classification is automated;
 aggregates are the signal. Cost/token indices are normalized means (1.0× = average task), not
 dollars. Numbers can differ slightly from the published AEI report (different population/GDP
 vintages), but the headline findings replicate.

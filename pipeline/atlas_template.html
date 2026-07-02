@@ -4,6 +4,7 @@
   --page:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10);
   --s1:#2a78d6; --s2:#eb6834; --demph:#c9c8c0;
+  --c1:#2a78d6; --c2:#1baf7a; --c3:#eda100; --c4:#008300; --c5:#4a3aa7; --c6:#e34948; --c7:#e87ba4; --c8:#eb6834;
   --auto1:#1c5cab; --auto2:#6da7ec; --aug1:#0f7f57; --aug2:#1baf7a; --aug3:#5cc79c; --none:#c3c2b7;
   --seq1:#cde2fb; --seq2:#9ec5f4; --seq3:#6da7ec; --seq4:#3987e5; --seq5:#256abf; --seq6:#1c5cab; --seq7:#0d366b;
   --div-n3:#1c5cab; --div-n2:#5598e7; --div-n1:#b7d3f6; --div-0:#f0efec; --div-p1:#f4c1b2; --div-p2:#e88a68; --div-p3:#c94f26;
@@ -14,6 +15,7 @@
   --page:#0d0d0d; --card:#1a1a19; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
   --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
   --s1:#3987e5; --s2:#d95926; --demph:#4a4a47;
+  --c1:#3987e5; --c2:#199e70; --c3:#c98500; --c4:#008300; --c5:#9085e9; --c6:#e66767; --c7:#d55181; --c8:#d95926;
   --auto1:#5598e7; --auto2:#184f95; --aug1:#5cc79c; --aug2:#1baf7a; --aug3:#12925f; --none:#4a4a47;
   --seq1:#10315c; --seq2:#184f95; --seq3:#1c5cab; --seq4:#2a78d6; --seq5:#3987e5; --seq6:#6da7ec; --seq7:#9ec5f4;
   --div-n3:#6da7ec; --div-n2:#3987e5; --div-n1:#184f95; --div-0:#383835; --div-p1:#8a3a1c; --div-p2:#c94f26; --div-p3:#e88a68;
@@ -152,7 +154,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
   <div class="hwrap">
     <div class="hrow">
       <span class="wordmark">Claude Usage Atlas <span class="thin">· Anthropic Economic Index</span></span>
-      <span class="badge">Aug 4–11, 2025</span>
+      <span class="badge">Aug 2025 → May 2026 · 5 windows</span>
       <span class="hspace"></span>
       <button class="theme" id="themeBtn" aria-label="Toggle color theme">◐ Theme</button>
     </div>
@@ -165,6 +167,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 <script>
 const DATA = __DATA__;
 const MAP = __MAP__;
+const TRENDS = __TRENDS__;
 </script>
 <script>
 'use strict';
@@ -571,6 +574,84 @@ function lineChart(seriesArr, {w=640, hgt=330, xLabel, yLabel} = {}){
   return svg;
 }
 
+/* time-series line chart over the release windows (categorical x) */
+function tsChart(seriesArr, {w=660, hgt=340, yfmt=v=>v, ylog=false, yTicks=[], yRef=null,
+                             breakAt=null, breakLabel='', labelRoom=110} = {}){
+  const m = {l:50, r:labelRoom, t:14, b:34};
+  const n = TRENDS.windows.length;
+  const svg = s('svg', {viewBox:`0 0 ${w} ${hgt}`, style:'width:100%;height:auto', role:'img'});
+  const vals = seriesArr.flatMap(sr => sr.v.filter(x => x != null));
+  let ymin = Math.min(...vals), ymax = Math.max(...vals);
+  if (ylog){ ymin /= 1.18; ymax *= 1.18; } else { const pad = (ymax-ymin)*0.12 || 1; ymin -= pad; ymax += pad; }
+  if (yTicks.length){ ymin = Math.min(ymin, yTicks[0]); ymax = Math.max(ymax, yTicks[yTicks.length-1]); }
+  const X = i => m.l + i/(n-1)*(w-m.l-m.r);
+  const Y = v => ylog
+    ? hgt-m.b - (Math.log10(v)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin))*(hgt-m.t-m.b)
+    : hgt-m.b - (v-ymin)/(ymax-ymin)*(hgt-m.t-m.b);
+  for (const t of yTicks) if (t>=ymin && t<=ymax){
+    svg.append(s('line', {x1:m.l, y1:Y(t), x2:w-m.r, y2:Y(t), stroke:'var(--grid)', 'stroke-width':1}));
+    svg.append(s('text', {x:m.l-7, y:Y(t)+3.5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)',
+      'font-variant-numeric':'tabular-nums', text:yfmt(t)}));
+  }
+  if (yRef != null && yRef>ymin && yRef<ymax && !yTicks.includes(yRef)){
+    svg.append(s('line', {x1:m.l, y1:Y(yRef), x2:w-m.r, y2:Y(yRef), stroke:'var(--axis)', 'stroke-width':1}));
+    svg.append(s('text', {x:m.l-7, y:Y(yRef)+3.5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)', text:yfmt(yRef)}));
+  }
+  TRENDS.windows.forEach((win, i) => {
+    svg.append(s('text', {x:X(i), y:hgt-m.b+16, 'text-anchor':'middle', 'font-size':'10.5', fill:'var(--muted)', text:win.label}));
+  });
+  if (breakAt != null){
+    const bx = (X(breakAt) + X(breakAt+1)) / 2;
+    svg.append(s('line', {x1:bx, y1:m.t, x2:bx, y2:hgt-m.b, stroke:'var(--axis)', 'stroke-width':1}));
+    svg.append(s('text', {x:bx, y:m.t+2, 'text-anchor':'middle', 'font-size':'9.5', fill:'var(--muted)', text:breakLabel}));
+  }
+  for (const sr of seriesArr){
+    let d = '', pen = false;
+    sr.v.forEach((v, i) => {
+      if (v == null){ pen = false; return; }
+      d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true;
+    });
+    svg.append(s('path', {d, fill:'none', stroke:`var(${sr.color})`, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+    sr.v.forEach((v, i) => { if (v != null)
+      svg.append(s('circle', {cx:X(i), cy:Y(v), r:3.5, fill:`var(${sr.color})`, stroke:'var(--card)', 'stroke-width':2})); });
+  }
+  // end labels with collision relaxation
+  const ends = seriesArr.map(sr => {
+    let li = -1; sr.v.forEach((v,i) => { if (v != null) li = i; });
+    return li >= 0 ? {sr, y:Y(sr.v[li]), x:X(li)} : null;
+  }).filter(Boolean).sort((a,b) => a.y - b.y);
+  for (let pass = 0; pass < 14; pass++){
+    let moved = false;
+    for (let i = 1; i < ends.length; i++)
+      if (ends[i].y - ends[i-1].y < 13){ ends[i-1].y -= 3.5; ends[i].y += 3.5; moved = true; }
+    if (!moved) break;
+  }
+  for (const e of ends){
+    svg.append(s('text', {x:e.x+9, y:e.y+3.5, 'font-size':'11', 'font-weight':'600', fill:'var(--ink)',
+      text:e.sr.name, stroke:'var(--card)', 'stroke-width':3, 'paint-order':'stroke'}));
+  }
+  // crosshair snapped to windows
+  const cross = s('line', {y1:m.t, y2:hgt-m.b, stroke:'var(--axis)', 'stroke-width':1, opacity:0});
+  svg.append(cross);
+  svg.addEventListener('pointermove', ev => {
+    const rct = svg.getBoundingClientRect();
+    const sx = (ev.clientX-rct.left)/rct.width*w;
+    if (sx < m.l-10 || sx > w-m.r+10){ cross.setAttribute('opacity',0); hideTip(); return; }
+    const i = Math.max(0, Math.min(n-1, Math.round((sx-m.l)/(w-m.l-m.r)*(n-1))));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity',1);
+    showTip(ev, TRENDS.windows[i].span, seriesArr.map(sr => ({
+      label:sr.name, value: sr.v[i] != null ? yfmt(sr.v[i]) : 'n/a', key:css(sr.color)})));
+  });
+  svg.addEventListener('pointerleave', () => { cross.setAttribute('opacity',0); hideTip(); });
+  return svg;
+}
+function tsLegend(seriesArr){
+  const lg = h('div', {class:'legend'});
+  for (const sr of seriesArr) lg.append(h('span', {class:'it'},
+    h('span', {class:'lk', style:`background:var(${sr.color})`}), document.createTextNode(sr.name)));
+  return lg;
+}
+
 /* dumbbell (two series compare) */
 function dumbbell(rows, {w=640, rowH=27, labelW=196, c1='--s1', c2='--s2', n1='Claude.ai', n2='API',
                          valfmt=v=>fmtPct(v,1), maxV=null} = {}){
@@ -655,7 +736,7 @@ function makeTable(cols, rows, {defaultSort=null, desc=true, maxRows=null, count
 }
 
 /* ============================ tabs & sections ============================ */
-const TABS = [['overview','Overview'],['findings','Findings'],['world','World'],['us','United States'],['work','Work & Tasks'],['econ','API Economics'],['notes','Notes']];
+const TABS = [['overview','Overview'],['findings','Findings'],['trends','Trends'],['world','World'],['us','United States'],['work','Work & Tasks'],['econ','API Economics'],['notes','Notes']];
 const tabsNav = $('#tabs'), mainEl = $('#main');
 const sections = {}, rendered = {};
 for (const [id, name] of TABS){
@@ -709,7 +790,7 @@ RENDER.overview = sec => {
     h('strong', {text:fmtInt(M.cai_total) + ' Claude.ai conversations'}),
     document.createTextNode(' across ' + M.n_countries + ' countries and a sample of '),
     h('strong', {text:fmtInt(M.api_records) + ' first-party API records'}),
-    document.createTextNode(' — mapped to occupational tasks, joined here with World Bank population & income data, IMF GDP, the O*NET task taxonomy, and US Census state populations.')));
+    document.createTextNode(' — mapped to occupational tasks, joined here with World Bank population & income data, IMF GDP, the O*NET task taxonomy, and US Census state populations. This tab and the detail tabs explore the deepest window (Aug 4–11, 2025); the Trends tab follows four more releases through May 2026.')));
 
   const kp = h('div', {class:'kpis'});
   const mk = (lbl, val, note, hero) => kp.append(h('div', {class:'kpi'+(hero?' hero':'')},
@@ -863,6 +944,9 @@ RENDER.findings = sec => {
   c2b.append(sgrid);
   c2b.append(h('p', {class:'sub', style:'margin-top:8px', text:'Scale: if the ~18-point excess is non-organic traffic, that is roughly 1,700–2,200 of Utah’s 8,340 weekly conversations — enough to inflate its usage index from ~2.9× to the 3.8× shown on the map. Still top-three, but “Utah out-uses California by 78%” is partly an artifact.'}));
   c2b.append(h('p', {class:'foot', text:'DC also shows high unclassifiable content — but with a normal 35% directive share. That is the small-sample privacy floor, not the Utah pattern.'}));
+  c2b.append(h('p', {class:'notice'},
+    h('strong', {text:'✓ Epilogue — hypothesis confirmed: '}),
+    document.createTextNode('later AEI releases settle it. By the Nov 2025 window Utah’s directive share had fallen to 28% and its usage index to 1.07× — the anomalous traffic vanished entirely, and Utah has looked like a normal state in every window since. See the Trends tab.')));
   grid.append(c2b);
 
   /* --- F3: denominator --- */
@@ -915,6 +999,111 @@ RENDER.findings = sec => {
   c6.append(s6);
   c6.append(h('p', {class:'foot', text:'Cheap, short, fully delegated, high-volume: the workload shape that scales silently. In cost-weighted terms the refactoring machine dominates (Computer & Mathematical = 69% of estimated compute); in record counts, classification pipelines are already a visible second economy.'}));
   grid.append(c6);
+};
+
+/* ============================ TRENDS ============================ */
+RENDER.trends = sec => {
+  const TW = TRENDS.windows, TC = TRENDS.countries, TS = TRENDS.states, EX = TRENDS.extras;
+  const knownN = TW.filter(w0 => w0.cai_n).reduce((a,w0) => a+w0.cai_n, 0);
+  const knownA = TW.filter(w0 => w0.api_n).reduce((a,w0) => a+w0.api_n, 0);
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('The atlas now spans '), h('strong', {text:'five release windows over ten months'}),
+    document.createTextNode(` — ${fmtInt(knownN)} consumer conversations and ${fmtInt(knownA)} API records in the three published weekly counts alone, plus two full months (Apr–May 2026) whose counts Anthropic doesn’t publish. Weekly snapshots become trajectories.`)));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  /* window inventory */
+  const c0 = card('', 'The windows', 'What each release covers', null);
+  const tw = h('div', {class:'twrap'});
+  const tbl0 = h('table');
+  tbl0.append(h('thead', {}, h('tr', {},
+    ...['Window','Span','Claude.ai conversations','API records','Coverage'].map((t,i) => h('th', {class:i>=2&&i<=3?'num':'', scope:'col', text:t})))));
+  const tb0 = h('tbody');
+  for (const w0 of TW) tb0.append(h('tr', {},
+    h('td', {}, h('strong', {text:w0.label})),
+    h('td', {text:w0.span}),
+    h('td', {class:'num', text:w0.cai_n ? fmtInt(w0.cai_n) : 'not published'}),
+    h('td', {class:'num', text:w0.api_n ? fmtInt(w0.api_n) : 'not published'}),
+    h('td', {text:w0.plans})));
+  tbl0.append(tb0); tw.append(tbl0); c0.append(tw);
+  c0.append(h('p', {class:'foot', text:'Coverage widens over time — Aug 2025 counts Free + Pro only; by 2026 the data includes Max plans and Cowork, and the Apr/May windows are calendar months on a revised schema. Level shifts at that boundary can be methodological; within-schema trends are the safer read.'}));
+  grid.append(c0);
+
+  /* automation trend */
+  const c1 = card('c7', 'Collaboration over time', 'The delegation gap is widening',
+    'Automation share of classifiable collaboration (directive + feedback loop), per window.');
+  const sAuto = [
+    {name:'1P API', color:'--s2', v:TRENDS.api.map(x=>x.auto)},
+    {name:'Claude.ai', color:'--s1', v:TRENDS.cai.map(x=>x.auto)},
+  ];
+  c1.append(tsLegend(sAuto));
+  c1.append(tsChart(sAuto, {yfmt:v=>v+'%', yTicks:[40,50,60,70,80,90,100], breakAt:2, breakLabel:'schema + coverage change', labelRoom:86}));
+  c1.append(h('p', {class:'foot', text:'API delegation drifted down through Feb 2026 (86% → 80%), then jumped to ~94% in the new monthly methodology — some of that step is real, some is the schema change. Claude.ai has been remarkably stable: people keep conversing (45–51%) no matter how much better the models get.'}));
+  grid.append(c1);
+
+  /* collaboration mix stacked */
+  const c2 = card('c5', 'The mix beneath it', 'How Claude.ai collaboration evolved',
+    'Pattern shares per window. Task iteration grew at directive’s expense through Feb, then coverage changed.');
+  c2.append(collabLegend());
+  c2.append(stack100(TRENDS.cai.map((mix, i) => ({name:TW[i].label, autoPct:mix.auto, augPct:mix.aug,
+    segs:[['Directive','directive','auto1',mix.directive],['Feedback loop','feedback','auto2',mix.feedback],
+          ['Learning','learning','aug1',mix.learning],['Task iteration','iteration','aug2',mix.iteration],
+          ['Validation','validation','aug3',mix.validation],['None','none','none',mix.none]]
+      .map(([nm,,cc,v]) => ({name:nm, c:cc, v:v||0, desc:''}))})), {w:640, barH:26, gap:24, labelW:74}));
+  grid.append(c2);
+
+  /* country trajectories */
+  const c3 = card('c7', 'Adoption trajectories', 'Israel comes back to the pack; the middle rises',
+    'Usage index per window (log scale). Aug 2025–Feb 2026 computed from raw counts with fixed 2024 population; Apr–May 2026 are Anthropic-published indices.');
+  const pick = [['IL','Israel','--c1'],['SG','Singapore','--c2'],['US','United States','--c3'],['KR','South Korea','--c4'],
+                ['GB','United Kingdom','--c5'],['DE','Germany','--c6'],['BR','Brazil','--c7'],['IN','India','--c8']];
+  const sC = pick.filter(([id]) => TC[id]).map(([id, nm, col]) => ({name:nm, color:col, v:TC[id].idx}));
+  c3.append(tsLegend(sC));
+  c3.append(tsChart(sC, {hgt:400, ylog:true, yfmt:v=>v+'×', yTicks:[0.25,0.5,1,2,4,8], yRef:1, labelRoom:118}));
+  c3.append(h('p', {class:'foot', text:'Israel’s 8.5× in Aug 2025 was itself partly anomalous — it fell to 5.9× by November and ~3× by spring 2026, converging toward the US and UK as adoption broadened elsewhere. Germany and the UK climbed through Feb. India is flat at ~0.3× across all five windows: ten months of model progress didn’t move its per-capita gap.'}));
+  grid.append(c3);
+
+  /* Utah resolution */
+  const c4 = card('c5', 'Case closed', 'The Utah anomaly resolved itself',
+    'Whatever ran through Utah consumer accounts in August 2025 was gone by November — volume, delegation and usage index all snapped back to normal.');
+  const sUt1 = [
+    {name:'Utah', color:'--s2', v:TS.UT.idx},
+    {name:'DC', color:'--s1', v:TS.DC.idx},
+    {name:'California', color:'--c2', v:TS.CA.idx},
+  ];
+  c4.append(tsLegend(sUt1));
+  c4.append(tsChart(sUt1, {hgt:240, yfmt:v=>v+'×', yTicks:[1,2,3,4], yRef:1, labelRoom:92}));
+  c4.append(h('p', {class:'ph', text:'Directive share, same states'}));
+  const sUt2 = [
+    {name:'Utah', color:'--s2', v:TS.UT.dir},
+    {name:'DC', color:'--s1', v:TS.DC.dir},
+    {name:'California', color:'--c2', v:TS.CA.dir},
+  ];
+  c4.append(tsChart(sUt2, {hgt:220, yfmt:v=>v+'%', yTicks:[30,40,50,60], labelRoom:92}));
+  c4.append(h('p', {class:'foot', text:'Utah: 3.78× and 65% directive in August → 1.07× and 28% directive by November. The excess was transient bulk traffic, exactly as the Findings-tab forensics suggested. DC, by contrast, holds ~4× every single window — its lead is real.'}));
+  grid.append(c4);
+
+  /* new metrics */
+  if (EX && EX.use_case){
+    const c5 = card('c6', 'New in the 2026 data', 'Claude’s time dividend, measured',
+      'The May 2026 release adds conversation-level estimates the earlier data never had.');
+    const st = h('div', {class:'statrow', style:'grid-template-columns:repeat(2,1fr)'});
+    const mk = (l,v,u) => st.append(h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), h('div',{class:'u',text:u})));
+    mk('Human-only time', EX.human_only_time_h+' h', 'mean estimated time without AI');
+    mk('With Claude', Math.round(EX.with_ai_time_min)+' min', `≈ ${Math.round(EX.human_only_time_h*60/EX.with_ai_time_min)}× faster on the tasks people bring`);
+    mk('Work · personal · study', `${Math.round(EX.use_case.work)} · ${Math.round(EX.use_case.personal)} · ${Math.round(EX.use_case.coursework)}%`, 'use-case split of conversations');
+    mk('Doable without AI', fmtPct(EX.human_only_ability,0), 'of tasks a human could complete alone');
+    c5.append(st);
+    c5.append(h('p', {class:'foot', text:`Self-reported by classifier, not time-and-motion studies — treat as directional. Mean AI-autonomy score ${EX.ai_autonomy} on a 1–5 scale; ${fmtPct(EX.multitasking,0)} of conversations juggle more than one task.`}));
+    grid.append(c5);
+
+    const c6 = card('c6', 'What Claude hands back', 'Artifacts: the outputs of May 2026',
+      'Share of conversations by the most prominent concrete output produced — a taxonomy that didn’t exist in earlier releases.');
+    const nice = k => k.replace(/_/g,' ').replace(/\bor\b/g,'/').replace(/^\w/, c => c.toUpperCase());
+    c6.append(hbars(EX.artifacts.map(([k,v]) => ({label:nice(k), v, tipLabel:'share of conversations'})),
+      {labelW:190, w:600, barH:16, gap:7}));
+    c6.append(h('p', {class:'foot', text:'Explanations, documents and advice top the list — for all the coding headlines, most of what Claude produces on the consumer surface is prose.'}));
+    grid.append(c6);
+  }
 };
 
 /* ============================ WORLD ============================ */
@@ -1492,7 +1681,15 @@ RENDER.econ = sec => {
 RENDER.notes = sec => {
   const p = h('div', {class:'prose'});
   p.append(h('h3', {text:'What this is'}));
-  p.append(h('p', {text:'An independent exploration of the raw data behind Anthropic’s third Economic Index report (September 2025): one week of Claude.ai (Free + Pro) conversations aggregated by geography and facet, plus a privacy-preserved sample of first-party API traffic, both classified against O*NET tasks, request taxonomies and collaboration patterns. No conversation content is present — only aggregated counts and percentages.'}));
+  p.append(h('p', {text:'An independent exploration of the raw data behind Anthropic’s Economic Index. The detail tabs analyze the deepest release (v3, Aug 4–11 2025: Claude.ai Free + Pro conversations plus a privacy-preserved 1P API sample, aggregated by geography and facet). The Trends tab adds four later releases — Nov 13–20 2025, Feb 5–12 2026, and monthly Apr & May 2026 — spanning ten months. No conversation content is present anywhere — only aggregated counts and percentages.'}));
+  p.append(h('h3', {text:'Comparing across windows'}));
+  const ulw = h('ul');
+  for (const t of [
+    'Coverage widens over time: Aug 2025 counts Free + Pro; Feb 2026 adds Max plans; Apr–May 2026 add Cowork and switch to calendar months on a revised schema. Treat level shifts at the Feb→Apr boundary as potentially methodological (the chart marks it).',
+    'Usage indices for Aug 2025–Feb 2026 are computed here from raw counts against fixed 2024 working-age population; Apr–May 2026 use Anthropic’s published usage_per_capita_index (same construction, their population vintage).',
+    'Request-category taxonomies are re-derived bottom-up in each release, so use-case names are not comparable across windows — the Trends tab deliberately tracks only collaboration patterns, adoption indices, and O*NET-anchored measures.',
+  ]) ulw.append(h('li', {text:t}));
+  p.append(ulw);
   p.append(h('h3', {text:'Joins performed for this dashboard'}));
   const ul = h('ul');
   for (const t of [
@@ -1531,7 +1728,7 @@ RENDER.notes = sec => {
   p.append(h('h3', {text:'Sources'}));
   const src = h('div', {class:'src'});
   for (const [b, d, a] of [
-    ['Anthropic Economic Index v3', 'Raw data release, Aug 4–11 2025 window', 'anthropic.com/research (data via AEI release archive)'],
+    ['Anthropic Economic Index releases', 'v3 (Aug 2025) · v4 (Nov 2025) · Mar 2026 · Jun 2026 — CC-BY', 'huggingface.co/datasets/Anthropic/EconomicIndex'],
     ['World Bank Open Data', 'SP.POP.1564.TO · country classifications', 'api.worldbank.org'],
     ['IMF WEO Datamapper', 'NGDPD nominal GDP, 2024', 'imf.org/external/datamapper'],
     ['O*NET Resource Center 20.1', 'Task Statements · Occupation Data', 'onetcenter.org (CC-BY / public domain)'],
