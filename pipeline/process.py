@@ -52,6 +52,18 @@ pop3['TWN'] = 16_180_000  # Taiwan NDC 2024 projection, ages 15-64 (AEI suppleme
 imf = json.load(open(f'{EXT}/imf_gdp.json'))['values']['NGDPD']
 gdp3 = {k: v['2024'] * 1e9 for k, v in imf.items() if v.get('2024') is not None}
 
+# ---------- Internet users (WB/ITU IT.NET.USER.ZS most-recent x SP.POP.TOTL 2024) ----------
+wbnet = json.load(open(f'{EXT}/wb_net.json'))[1]
+netpct3 = {}
+for rec in wbnet:
+    if rec['value'] is None: continue
+    i3, yr = rec['countryiso3code'], int(rec['date'])
+    if i3 not in netpct3 or yr > netpct3[i3][1]: netpct3[i3] = (rec['value'], yr)
+poptot3 = {rec['countryiso3code']: rec['value'] for rec in json.load(open(f'{EXT}/wb_poptotal.json'))[1]
+           if rec['value'] is not None}
+netusers3 = {i3: netpct3[i3][0] / 100 * poptot3[i3] for i3 in netpct3 if i3 in poptot3}
+netusers3['TWN'] = 0.907 * 23_400_000  # Taiwan: ~90.7% penetration (2023), supplement like population
+
 # ---------- O*NET task -> SOC major groups ----------
 SOC_NAMES = {'11':'Management','13':'Business & Financial','15':'Computer & Mathematical','17':'Architecture & Engineering',
  '19':'Life, Physical & Social Science','21':'Community & Social Service','23':'Legal','25':'Education & Library',
@@ -339,11 +351,15 @@ rows = []
 for iso2, cnt in usage.items():
     info = iso2info.get(iso2)
     iso3 = info['iso3'] if info else None
-    rows.append(dict(iso2=iso2, count=cnt, pop=pop3.get(iso3), gdp=gdp3.get(iso3)))
+    rows.append(dict(iso2=iso2, count=cnt, pop=pop3.get(iso3), gdp=gdp3.get(iso3),
+                     netu=netusers3.get(iso3), pen=netpct3.get(iso3, (None,))[0] if iso3 != 'TWN' else 90.7))
 cu = pd.DataFrame(rows)
 m = cu.dropna(subset=['pop'])
 tot_use, tot_pop = m['count'].sum(), m['pop'].sum()
 cu['idx'] = (cu['count'] / tot_use) / (cu['pop'] / tot_pop)
+mn = cu.dropna(subset=['netu'])
+tot_use_n, tot_net = mn['count'].sum(), mn['netu'].sum()
+cu['netidx'] = (cu['count'] / tot_use_n) / (cu['netu'] / tot_net)
 # tiers: 0 = under min obs; else quartiles of index among qualifying
 qual = cu[(cu['count'] >= 200) & cu['idx'].notna()]
 qs = qual['idx'].quantile([0.25, 0.5, 0.75]).values
@@ -364,7 +380,9 @@ for _, row in cu.iterrows():
                  count=int(row['count']), pct=r(row['count'] / total_cai * 100, 3),
                  pop=int(row['pop']) if pd.notna(row['pop']) else None,
                  gdppc=r(row['gdp'] / row['pop'], 0) if pd.notna(row['pop']) and pd.notna(row['gdp']) else None,
-                 idx=r(row['idx'], 3), tier=int(row['tier']))
+                 idx=r(row['idx'], 3), tier=int(row['tier']),
+                 net=r(row['netidx'], 3) if pd.notna(row['netidx']) else None,
+                 pen=r(row['pen'], 1) if pd.notna(row['pen']) else None)
     if row['count'] >= 200:
         auto, aug, cd = collab_split(c_collab[c_collab.geo_id == iso2])
         entry['auto'], entry['aug'] = r(auto, 1), r(aug, 1)
@@ -419,6 +437,9 @@ for _, row in su.iterrows():
     code = row['code']
     entry = dict(id=code, name=STATE_NAMES.get(code, code), count=int(row['count']),
                  pop=int(row['pop']) if pd.notna(row['pop']) else None, idx=r(row['idx'], 3))
+    # unclassifiable task-content share (none + not_classified) — data-quality signal
+    ts_all = s_task[s_task.geo_id == code]
+    entry['nc'] = r(ts_all[ts_all.cluster_name.isin(['none', 'not_classified'])]['value'].sum(), 1)
     if row['count'] >= 100:
         auto, aug, cd = collab_split(s_collab[s_collab.geo_id == code])
         entry['auto'], entry['aug'] = r(auto, 1), r(aug, 1)
@@ -443,7 +464,9 @@ states.sort(key=lambda x: -x['count'])
 payload = dict(
     meta=dict(period='Aug 4–11, 2025', cai_total=int(total_cai), cai_geo_classified=int(usage.sum()),
               api_records=int(api_total_records), n_countries=len(countries),
-              n_states=len(states), soc_cov_cai=r(glob_soc_cov, 1), soc_cov_api=r(api_soc_cov, 1)),
+              n_states=len(states), soc_cov_cai=r(glob_soc_cov, 1), soc_cov_api=r(api_soc_cov, 1),
+              net_coverage=int(cu['netu'].notna().sum()),
+              net_vintages=f"{min(v[1] for v in netpct3.values())}–{max(v[1] for v in netpct3.values())}"),
     socNames=SOC_NAMES,
     l2names=[dict(full=n, short=shorten(n)) for n in L2],
     globalCai=dict(

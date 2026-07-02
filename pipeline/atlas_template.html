@@ -294,6 +294,7 @@ function makeBins(vals, n=7){
   return Array.from({length:n-1}, (_,i) => quantile(sorted, (i+1)/n));
 }
 const idxBins = makeBins(countries.filter(c=>c.idx!=null).map(c=>c.idx));
+const netBins = makeBins(countries.filter(c=>c.net!=null).map(c=>c.net));
 const cntBins = makeBins(countries.map(c=>c.count));
 const stIdxBins = makeBins(states.map(st=>st.idx));
 const binOf = (v, bins) => bins.reduce((acc,b) => acc + (v > b ? 1 : 0), 0);
@@ -409,16 +410,19 @@ function dotplot(rows, {w=620, rowH=26, labelW=150, ref=null, refLabel='', maxV=
   return svg;
 }
 
-/* generic log-log scatter with emphasis chips + nearest-pointer hover */
+/* generic scatter (log x; log or linear y) with emphasis chips + nearest-pointer hover */
 function scatter(pts, {w=660, hgt=430, xLabel, yLabel, xfmt, yfmt, tipRows,
-                 fit=null, refDiag=false, annots=[], yRef=null, emphKey=null, legendNote=''} = {}){
+                 fit=null, refDiag=false, annots=[], yRef=null, ylin=false, yTicks=null} = {}){
   const m = {l:56, r:16, t:14, b:42};
   const svg = s('svg', {viewBox:`0 0 ${w} ${hgt}`, style:'width:100%;height:auto', role:'img'});
   const xs = pts.map(p=>p.x), ys = pts.map(p=>p.y);
   const xmin = Math.min(...xs)/1.25, xmax = Math.max(...xs)*1.25;
-  const ymin = Math.min(...ys)/1.35, ymax = Math.max(...ys)*1.35;
+  const ymin = ylin ? Math.min(...ys) - (Math.max(...ys)-Math.min(...ys))*0.08 : Math.min(...ys)/1.35;
+  const ymax = ylin ? Math.max(...ys) + (Math.max(...ys)-Math.min(...ys))*0.08 : Math.max(...ys)*1.35;
   const X = v => m.l + (Math.log10(v)-Math.log10(xmin))/(Math.log10(xmax)-Math.log10(xmin))*(w-m.l-m.r);
-  const Y = v => hgt-m.b - (Math.log10(v)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin))*(hgt-m.t-m.b);
+  const Y = v => ylin
+    ? hgt-m.b - (v-ymin)/(ymax-ymin)*(hgt-m.t-m.b)
+    : hgt-m.b - (Math.log10(v)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin))*(hgt-m.t-m.b);
   // grid: decade ticks
   const decades = lo => { const out=[]; for(let e=Math.floor(Math.log10(lo)); e<7; e++) for (const k of [1]) out.push(k*10**e); return out; };
   for (const t of decades(xmin)) if (t>=xmin && t<=xmax){
@@ -426,7 +430,7 @@ function scatter(pts, {w=660, hgt=430, xLabel, yLabel, xfmt, yfmt, tipRows,
     svg.append(s('text', {x:X(t), y:hgt-m.b+16, 'text-anchor':'middle', 'font-size':'10.5', fill:'var(--muted)',
       'font-variant-numeric':'tabular-nums', text:xfmt(t)}));
   }
-  for (const t of decades(ymin)) if (t>=ymin && t<=ymax){
+  for (const t of (ylin ? (yTicks||[]) : decades(ymin))) if (t>=ymin && t<=ymax){
     svg.append(s('line', {x1:m.l, y1:Y(t), x2:w-m.r, y2:Y(t), stroke:'var(--grid)', 'stroke-width':1}));
     svg.append(s('text', {x:m.l-8, y:Y(t)+3.5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)',
       'font-variant-numeric':'tabular-nums', text:yfmt(t)}));
@@ -442,11 +446,11 @@ function scatter(pts, {w=660, hgt=430, xLabel, yLabel, xfmt, yfmt, tipRows,
   svg.append(s('text', {x:(m.l+w-m.r)/2, y:hgt-8, 'text-anchor':'middle', 'font-size':'11.5', fill:'var(--ink2)', text:xLabel}));
   svg.append(s('text', {x:14, y:(m.t+hgt-m.b)/2, 'font-size':'11.5', fill:'var(--ink2)',
     transform:`rotate(-90 14 ${(m.t+hgt-m.b)/2})`, 'text-anchor':'middle', text:yLabel}));
-  // fit line
+  // fit line (y = a + b·log10 x; exponentiated when the y-axis is log)
   if (fit){
     const {a,b} = fit;
-    const y1 = 10**(a + b*Math.log10(xmin*1.3)), y2 = 10**(a + b*Math.log10(xmax/1.3));
-    svg.append(s('line', {x1:X(xmin*1.3), y1:Y(y1), x2:X(xmax/1.3), y2:Y(y2),
+    const fy = v => ylin ? (a + b*Math.log10(v)) : 10**(a + b*Math.log10(v));
+    svg.append(s('line', {x1:X(xmin*1.3), y1:Y(fy(xmin*1.3)), x2:X(xmax/1.3), y2:Y(fy(xmax/1.3)),
       stroke:'var(--ink2)', 'stroke-width':1.5, 'stroke-opacity':.6}));
   }
   const dotsG = s('g'); svg.append(dotsG);
@@ -651,7 +655,7 @@ function makeTable(cols, rows, {defaultSort=null, desc=true, maxRows=null, count
 }
 
 /* ============================ tabs & sections ============================ */
-const TABS = [['overview','Overview'],['world','World'],['us','United States'],['work','Work & Tasks'],['econ','API Economics'],['notes','Notes']];
+const TABS = [['overview','Overview'],['findings','Findings'],['world','World'],['us','United States'],['work','Work & Tasks'],['econ','API Economics'],['notes','Notes']];
 const tabsNav = $('#tabs'), mainEl = $('#main');
 const sections = {}, rendered = {};
 for (const [id, name] of TABS){
@@ -775,6 +779,144 @@ RENDER.overview = sec => {
   grid.append(c5);
 };
 
+/* ============================ FINDINGS ============================ */
+RENDER.findings = sec => {
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('Five things the data says once you push past the headlines. Each was recomputed from the raw counts; where a claim is a hypothesis rather than a measurement, it says so.')));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  /* --- definition callout --- */
+  const c0 = card('', 'Read this first', 'What “automation” means here', null);
+  c0.append(h('p', {class:'sub', style:'max-width:78ch'},
+    document.createTextNode('Every conversation is classified by '),
+    h('strong', {text:'interaction style'}),
+    document.createTextNode(' — how the human worked with Claude, not whether a job was automated. Automation = the user hands the task over ('),
+    h('strong', {text:'directive'}),
+    document.createTextNode(': delegate and take the answer; '),
+    h('strong', {text:'feedback loop'}),
+    document.createTextNode(': an automated run where the human only steps in on errors). Augmentation = the human stays in the loop ('),
+    h('strong', {text:'learning'}),
+    document.createTextNode(': asking to understand; '),
+    h('strong', {text:'task iteration'}),
+    document.createTextNode(': refining the work together; '),
+    h('strong', {text:'validation'}),
+    document.createTextNode(': asking Claude to check work). The “automation share” anywhere on this dashboard is directive + feedback-loop as a percentage of classifiable collaboration. A high share means transactional, hand-it-over usage — it says nothing about jobs displaced.')));
+  grid.append(c0);
+
+  /* --- F1: adoption-style gradient --- */
+  const gpts = countries.filter(c => c.count>=1000 && c.auto!=null && c.idx)
+    .map(c => ({id:c.id, name:c.name, x:c.idx, y:c.auto, g:c.region, r:Math.max(3.5, Math.sqrt(c.count)/28), c}));
+  const gfit = ols(gpts.map(p => [Math.log10(p.x), p.y]));
+  const gr = -Math.sqrt(gfit.r2);
+  const c1 = card('', 'Finding 1 · Behavior', 'The adoption-style gradient: where Claude is rare, it is a vending machine',
+    `Across the ${gpts.length} countries with ≥1,000 conversations, automation share falls as adoption rises (r = ${gr.toFixed(2)}). Low-adoption countries delegate — Pakistan, Ghana, Egypt run ~60% automation. The highest-adoption countries treat Claude as a collaborator: Japan, the Nordics and South Korea are the most conversational on Earth.`);
+  const sc1 = scatter(gpts, {
+    hgt:400, ylin:true, yTicks:[40,45,50,55,60,65],
+    xLabel:'usage index, per working-age adult (log)', yLabel:'automation share of collaboration',
+    xfmt:v=>v+'×', yfmt:v=>v+'%', fit:gfit,
+    annots:['PK','BR','EG','IN','NG','JP','KR','NO','US','IL','TN','ID'],
+    tipRows: p => [
+      {label:'automation share', value:fmtPct(p.y)},
+      {label:'usage index', value:fmtX(p.x)},
+      {label:'conversations', value:fmtInt(p.c.count)},
+      {label:'learning share', value:p.c.collab ? fmtPct(p.c.collab.learning||0) : '–'},
+    ]});
+  const box1 = h('div', {class:'chartbox'}); box1.append(sc1.svg);
+  c1.append(box1);
+  c1.append(h('p', {class:'foot', text:'Dot size = conversation volume. Iraq’s usage is 33% pure question-asking (“learning”); Pakistan’s is 11%. Whether the gradient reflects user maturity, task mix, or who has access is the open question — a longitudinal AEI comparison would separate them.'}));
+  grid.append(c1);
+
+  /* --- F2: Utah anomaly --- */
+  const c2 = card('c7', 'Finding 2 · Data quality', 'Utah does not look human',
+    'Unclassifiable task content falls predictably with state volume (privacy floors do that). Utah sits 18 points above its expected value — the largest residual of any state — while running a directive share no state or country matches.');
+  const spts = states.filter(s0 => s0.nc!=null).map(s0 => ({
+    id:s0.id, name:s0.name, x:s0.count, y:s0.nc, g:s0.id==='UT' ? 'ut' : 'rest',
+    r:Math.max(3.5, Math.sqrt(s0.count)/22), s:s0}));
+  const sfit = ols(spts.filter(p=>p.x>=500).map(p => [Math.log10(p.x), p.y]));
+  const sc2 = scatter(spts, {
+    hgt:380, ylin:true, yTicks:[40,50,60,70,80,90,100],
+    xLabel:'geolocated conversations (log)', yLabel:'unclassifiable task content',
+    xfmt:fmtCompact, yfmt:v=>v+'%', fit:sfit,
+    annots:['UT','DC','CA','VA','ID'],
+    tipRows: p => [
+      {label:'unclassifiable', value:fmtPct(p.y)},
+      {label:'conversations', value:fmtInt(p.x)},
+      {label:'directive share', value:p.s.collab ? fmtPct(p.s.collab.directive||0) : '–'},
+      {label:'usage index', value:fmtX(p.s.idx)},
+    ]});
+  sc2.setEmph('ut');
+  const box2 = h('div', {class:'chartbox'}); box2.append(sc2.svg);
+  c2.append(box2);
+  c2.append(h('p', {class:'foot', text:'Fit over states with ≥500 conversations (r ≈ −0.93). DC and Idaho sit high on small classified samples — the volume effect. Utah is high at 8,340 conversations, where every peer state sits near 50%.'}));
+  grid.append(c2);
+
+  const c2b = card('c5', 'The Utah signature', 'Four signals, one shape', 'Each is unremarkable alone. Together they fit machine-mediated workloads routed through consumer accounts — a hypothesis aggregated data can’t prove, but no organic pattern fits.');
+  const ut = stById.UT;
+  const sigrows = [
+    ['Directive share', fmtPct(ut.collab?.directive ?? 64.7, 0), 'next-highest sizeable state: ~41% · global max (Pakistan): 64%'],
+    ['Unclassifiable content', fmtPct(ut.nc,0), 'expected at this volume: ~52%'],
+    ['“Greet customers…” task', '8.1×', 'the US rate — a customer-service fingerprint'],
+    ['Organic categories', '0.5–0.6×', 'software 0.57×, tutoring 0.52×, editing 0.50× — all diluted'],
+  ];
+  const sgrid = h('div', {class:'statrow', style:'grid-template-columns:repeat(2,1fr)'});
+  for (const [l, v, u] of sigrows) sgrid.append(h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), h('div',{class:'u',text:u})));
+  c2b.append(sgrid);
+  c2b.append(h('p', {class:'sub', style:'margin-top:8px', text:'Scale: if the ~18-point excess is non-organic traffic, that is roughly 1,700–2,200 of Utah’s 8,340 weekly conversations — enough to inflate its usage index from ~2.9× to the 3.8× shown on the map. Still top-three, but “Utah out-uses California by 78%” is partly an artifact.'}));
+  c2b.append(h('p', {class:'foot', text:'DC also shows high unclassifiable content — but with a normal 35% directive share. That is the small-sample privacy floor, not the Utah pattern.'}));
+  grid.append(c2b);
+
+  /* --- F3: denominator --- */
+  const c3 = card('c7', 'Finding 3 · Measurement', 'Change the denominator and East Africa appears',
+    'The headline index divides by working-age population — counting hundreds of millions of people with no internet access. Divide by internet users instead (WB/ITU) and the global ranking barely moves (rank correlation 0.97), except in one region.');
+  const riserIds = ['UG','ZM','MG','MZ','RW','KE','BJ','NP','NG','IN'];
+  const rrows = riserIds.map(id => {
+    const c = byId[id];
+    return c && c.net ? {label:c.name, full:c.name, a:c.idx, b:c.net,
+      extra:[{label:'online', value:fmtPct(c.pen,0)}]} : null;
+  }).filter(Boolean);
+  c3.append((() => {
+    const lg = h('div', {class:'legend'});
+    lg.append(h('span',{class:'it'}, h('span',{class:'sw',style:'background:var(--s1)'}), document.createTextNode('per working-age adult')));
+    lg.append(h('span',{class:'it'}, h('span',{class:'sw',style:'background:var(--s2)'}), document.createTextNode('per internet user')));
+    return lg;
+  })());
+  c3.append(dumbbell(rrows, {labelW:130, w:640, n1:'per adult', n2:'per internet user', valfmt:fmtX, maxV:1.15}));
+  c3.append(h('p', {class:'foot', text:'Kenya crosses parity: among Kenyans who are online, Claude usage matches the global average — ahead of Italy or Japan on this measure. Uganda rises 6.5× (only 9% online). India barely moves (0.33× → 0.37×): with ~950M people online, its gap is real, not an access artifact. Toggle “Per internet user” on the World map to explore.'}));
+  grid.append(c3);
+
+  /* --- F4: school calendar --- */
+  const c4 = card('c5', 'Finding 4 · Seasonality', 'You can see school calendars from orbit',
+    'Where K-12 teaching-materials usage over-indexes, school was in session during the Aug 4–11 window; the Northern Hemisphere was on summer break.');
+  const k12 = (DATA.l2geo['21']||[]).map(([id,ix]) => ({label:byId[id]?.name||id, v:ix, tipLabel:'vs global rate'}));
+  c4.append(hbars(k12, {labelW:120, w:560, barH:18, gap:8, valfmt:fmtX, color:'--s1'}));
+  c4.append(h('p', {class:'foot', text:'Peru, Ecuador, Thailand, Indonesia, the Philippines and Costa Rica — almost exactly the list of countries mid-term in early August. Any “what teachers do with Claude” conclusion from a single week inherits this confound; the tutoring map would likely invert in October.'}));
+  grid.append(c4);
+
+  /* --- F5: DC + the API's second machine --- */
+  const c5 = card('c6', 'Finding 5a · A hypothesis', 'August 2025, Washington DC: job-hunting capital',
+    'DC leads the nation in per-capita usage — and its #1 over-indexed use case is job applications, at 2.6× the national rate, alongside heavy document editing.');
+  const dc = stById.DC;
+  c5.append(hbars((dc.over||[]).map(([i,p,ix]) => ({label:L2[i].short, full:L2[i].full, v:ix, tipLabel:'vs national rate',
+    extra:[{label:'share of DC usage', value:fmtPct(p)}]})), {labelW:196, w:580, barH:18, gap:8, valfmt:fmtX}));
+  c5.append(h('p', {class:'foot', text:'Read as a snapshot hypothesis: a federal workforce in transition polishing resumes, not “policy work”. Testable against an earlier AEI window — DC’s profile in a normal month should regress.'}));
+  grid.append(c5);
+
+  const c6 = card('c6', 'Finding 5b · API economics', 'The API is two machines',
+    'A refactoring machine on top: the three biggest tasks are all “write or modify software” — 18% of all sampled traffic. And a bulk-classification machine underneath, invisible in cost terms.');
+  const survey = DATA.tasksEcon.find(t => t.task.startsWith('Review, classify, and record survey data'));
+  const mkstat2 = (l, v, u) => h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), h('div',{class:'u',text:u}));
+  const s6 = h('div', {class:'statrow', style:'grid-template-columns:repeat(2,1fr)'});
+  s6.append(mkstat2('Top-3 software tasks', '18.2%', 'of all API records — modify, fix, extend code'));
+  if (survey){
+    s6.append(mkstat2('“Classify survey data”', fmtPct(survey.pct,1), `#5 task by volume · n=${fmtInt(survey.n)}`));
+    s6.append(mkstat2('…at a cost index of', fmtX(survey.cost), 'one-fifth the average task'));
+    s6.append(mkstat2('…running', fmtPct(survey.auto,0)+' automated', 'short prompts in, labels out — production pipelines'));
+  }
+  c6.append(s6);
+  c6.append(h('p', {class:'foot', text:'Cheap, short, fully delegated, high-volume: the workload shape that scales silently. In cost-weighted terms the refactoring machine dominates (Computer & Mathematical = 69% of estimated compute); in record counts, classification pipelines are already a visible second economy.'}));
+  grid.append(c6);
+};
+
 /* ============================ WORLD ============================ */
 RENDER.world = sec => {
   sec.append(h('p', {class:'lede'},
@@ -785,7 +927,7 @@ RENDER.world = sec => {
   /* --- map card --- */
   const mc = card('', 'Choropleth', 'The adoption map', null);
   const controls = h('div', {class:'controls'});
-  const metrics = [['idx','Usage index'],['count','Conversations'],['auto','Automation share']];
+  const metrics = [['idx','Per adult'],['net','Per internet user'],['count','Conversations'],['auto','Automation share']];
   let metric = 'idx';
   const seg = h('div', {class:'seg', role:'group', 'aria-label':'Map metric'});
   for (const [k, name] of metrics) seg.append(h('button', {'aria-pressed':k===metric?'true':'false', text:name,
@@ -823,7 +965,8 @@ RENDER.world = sec => {
       if (!c) return showTip(ev, fallbackName, [{label:'no Claude.ai usage recorded', value:''}]);
       showTip(ev, c.name, [
         {label:'conversations', value:fmtInt(c.count)},
-        {label:'usage index', value:c.idx ? fmtX(c.idx) : 'n/a'},
+        {label:'per adult', value:c.idx ? fmtX(c.idx) : 'n/a'},
+        {label:'per internet user', value:c.net ? fmtX(c.net) : 'n/a'},
         {label:'automation share', value:c.auto!=null ? fmtPct(c.auto) : '<200 conv.'},
       ]);
     });
@@ -834,6 +977,7 @@ RENDER.world = sec => {
   function fillFor(c){
     if (!c) return 'var(--div-0)';
     if (metric === 'idx') return c.idx == null ? 'var(--div-0)' : `var(${SEQ[binOf(c.idx, idxBins)]})`;
+    if (metric === 'net') return c.net == null ? 'var(--div-0)' : `var(${SEQ[binOf(c.net, netBins)]})`;
     if (metric === 'count') return `var(${SEQ[binOf(c.count, cntBins)]})`;
     return c.auto == null ? 'var(--div-0)' : `var(${DIV[autoBin(c.auto)]})`;
   }
@@ -853,8 +997,8 @@ RENDER.world = sec => {
       sc.append(h('span', {style:'margin-left:6px', text:'more automation'}));
       legendEl.append(sc, h('span', {class:'it', text:'· centered at ~50% · gray = <200 conversations'}));
     } else {
-      const bins = metric==='idx' ? idxBins : cntBins;
-      const f = metric==='idx' ? (v=>v.toFixed(v<1?2:1)+'×') : fmtCompact;
+      const bins = metric==='idx' ? idxBins : metric==='net' ? netBins : cntBins;
+      const f = metric==='count' ? fmtCompact : (v=>v.toFixed(v<1?2:1)+'×');
       sc.append(h('span', {style:'margin-right:6px', text:'low'}));
       for (const v of SEQ) sc.append(h('span', {class:'cell', style:`background:var(${v})`}));
       sc.append(h('span', {style:'margin-left:6px', text:'high'}));
@@ -862,7 +1006,7 @@ RENDER.world = sec => {
     }
   }
   paint(); legend();
-  mc.append(h('p', {class:'foot', text:'Small countries and territories (Singapore, Malta, Bahrain, …) are drawn as dots. Usage index = share of conversations ÷ share of world working-age population.'}));
+  mc.append(h('p', {class:'foot', text:'Small countries and territories (Singapore, Malta, Bahrain, …) are drawn as dots. Per adult = share of conversations ÷ share of world working-age population; per internet user swaps the denominator for WB/ITU internet-user counts — it barely changes the top of the ranking but transforms East Africa (see Findings).'}));
 
   /* --- profile panel --- */
   const duo = h('div', {class:'duo'});
@@ -887,8 +1031,8 @@ RENDER.world = sec => {
     const st = h('div', {class:'statrow'});
     const mkstat = (l, v, u) => st.append(h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), u?h('div',{class:'u',text:u}):null));
     mkstat('Conversations', fmtInt(c.count), fmtPct(c.pct,2)+' of global');
-    mkstat('Usage index', c.idx?fmtX(c.idx):'n/a', c.idx ? (c.idx>=1?'over':'under')+'-represented' : 'no population data');
-    mkstat('Per 100k adults', c.pop ? (c.count/c.pop*1e5).toFixed(1) : '–', 'weekly, ages 15–64');
+    mkstat('Per adult', c.idx?fmtX(c.idx):'n/a', c.idx ? (c.idx>=1?'over':'under')+'-represented' : 'no population data');
+    mkstat('Per internet user', c.net?fmtX(c.net):'n/a', c.pen!=null ? fmtPct(c.pen,0)+' online' : 'no ITU data');
     mkstat('GDP per adult', fmtMoney(c.gdppc), 'IMF 2024');
     panel.append(st);
     if (!c.collab){
@@ -961,8 +1105,9 @@ RENDER.world = sec => {
     {name:'Income', key:'income', fmt:v=>(v||'–').replace(' income','')},
     {name:'Conversations', key:'count', num:true, fmt:fmtInt},
     {name:'Share', key:'pct', num:true, fmt:v=>fmtPct(v,2)},
-    {name:'Usage index', key:'idx', num:true, fmt:v=>v?fmtX(v):'–'},
-    {name:'Per 100k', key:'per100k', num:true, fmt:v=>v?v.toFixed(1):'–'},
+    {name:'Per adult', key:'idx', num:true, fmt:v=>v?fmtX(v):'–'},
+    {name:'Per online', key:'net', num:true, fmt:v=>v?fmtX(v):'–'},
+    {name:'Online %', key:'pen', num:true, fmt:v=>v!=null?fmtPct(v,0):'–'},
     {name:'Automation', key:'auto', num:true, fmt:v=>v!=null?fmtPct(v):'–'},
   ];
   const rows = countries.map(c => ({...c, per100k: c.pop ? c.count/c.pop*1e5 : null}));
@@ -984,7 +1129,7 @@ RENDER.us = sec => {
   const dc = stById.DC, ut = stById.UT, ca = stById.CA;
   sec.append(h('p', {class:'lede'},
     document.createTextNode('51 jurisdictions, '), h('strong', {text: fmtInt(states.reduce((a,s0)=>a+s0.count,0)) + ' geolocated conversations'}),
-    document.createTextNode('. Washington DC out-uses every state per capita ('+fmtX(dc.idx)+'), Utah is the quiet #2 ('+fmtX(ut.idx)+'), and California alone is '+fmtPct(ca.count/states.reduce((a,s0)=>a+s0.count,0)*100,0)+' of US usage. Click a tile.')));
+    document.createTextNode('. Washington DC out-uses every state per capita ('+fmtX(dc.idx)+'), Utah is #2 ('+fmtX(ut.idx)+') — with an asterisk: its traffic pattern looks partly non-organic (see its profile, and Findings). California alone is '+fmtPct(ca.count/states.reduce((a,s0)=>a+s0.count,0)*100,0)+' of US usage. Click a tile.')));
   const grid = h('div', {class:'grid'}); sec.append(grid);
 
   const mc = card('', 'Tile map', 'Per-capita adoption by state', null);
@@ -1089,6 +1234,11 @@ RENDER.us = sec => {
     mkstat('Per 100k adults', s0.pop?(s0.count/s0.pop*1e5).toFixed(1):'–', 'weekly, ages 15–64');
     mkstat('Automation', s0.auto!=null?fmtPct(s0.auto):'–', 'of classifiable collab.');
     panel.append(st);
+    if (s0.id === 'UT'){
+      panel.append(h('p', {class:'notice'},
+        h('strong', {text:'⚑ Data-quality flag: '}),
+        document.createTextNode('Utah is a national outlier on every machine-traffic signal at once — 65% directive collaboration (no other state exceeds ~41%), 70% of task content unclassifiable (~52% expected at this volume), the “greet customers” task at 8× the national rate, while every major organic category under-indexes (software 0.6×, tutoring 0.5×). Consistent with bulk/automated workloads on consumer accounts; read the 3.8× index as inflated. Full analysis in the Findings tab.')));
+    }
     if (!s0.reqs){ panel.append(h('p', {class:'notice', text:'Under 100 conversations — breakdowns suppressed.'})); return; }
     if (s0.collab){
       panel.append(h('div', {class:'ph', text:'Collaboration'}));
@@ -1350,6 +1500,7 @@ RENDER.notes = sec => {
     'IMF World Economic Outlook — nominal GDP (NGDPD, 2024) → GDP per working-age adult.',
     'O*NET 20.1 database — Task Statements + Occupation Data: every task string matched to its occupations and SOC major groups (100% of the 2,618 Claude.ai and 2,056 API task strings matched).',
     'US Census Bureau — state civilian population by age (SC-EST2024-AGESEX-CIV), ages 15–64.',
+    'World Bank / ITU — internet users (IT.NET.USER.ZS, most recent value 2018–2024, × total population) → the per-internet-user index covering 158 countries.',
     'GeoNames + world-atlas 110m — country codes and map geometry (Natural Earth projection, pre-rendered).',
     'Taiwan population supplemented from NDC projections (World Bank has no series); a handful of territories (Réunion, Martinique, Guadeloupe, French Guiana, Jersey, Guernsey) lack population data and are shown without an index.',
   ]) ul.append(h('li', {text:t}));
@@ -1370,6 +1521,8 @@ RENDER.notes = sec => {
     'One week (Aug 4–11, 2025), Claude.ai Free & Pro only — no Enterprise/Team, no Claude Code, and the API sample covers first-party traffic only (no Bedrock/Vertex). A week when Claude Opus 4.1 launched mid-window.',
     fmtPct(G.notClassifiedGeoPct) + ' of Claude.ai conversations could not be geolocated and are excluded from country shares; facet breakdowns are suppressed under 200 conversations per country (100 per state), matching AEI thresholds.',
     'Task classification is automated (Claude-based classifiers over privacy-preserving summaries) — individual assignments are noisy; aggregates are the signal.',
+    'Utah’s state figures carry a data-quality flag: its combination of extreme directive share, excess unclassifiable content, and a customer-service task fingerprint is consistent with bulk traffic through consumer accounts (see Findings). No other state or ≥1,000-conversation country shows the pattern.',
+    'Internet-user counts mix vintages (2018–2024, median 2024) and the WB/ITU definition (“used the internet in the past 3 months”) is generous to mobile-only users — the per-online-person index for low-penetration countries is a conservative lower bound on engagement.',
     'A task statement can belong to several occupations; fractional attribution is a modeling choice (the AEI report makes the same one).',
     'Cost index reflects model price × tokens at the time, not customer spend; normalized means can be skewed by long-tail records.',
     'This dashboard recomputes enrichments from raw counts, so numbers can differ slightly from the published AEI report (e.g., population vintage); headline patterns replicate: Israel and Singapore lead adoption, DC and Utah lead US states, and API usage is far more automation-heavy than Claude.ai.',
