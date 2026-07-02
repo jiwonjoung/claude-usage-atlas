@@ -1,0 +1,1399 @@
+<title>Claude Usage Atlas · Anthropic Economic Index explorer</title>
+<style>
+:root{
+  --page:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10);
+  --s1:#2a78d6; --s2:#eb6834; --demph:#c9c8c0;
+  --auto1:#1c5cab; --auto2:#6da7ec; --aug1:#0f7f57; --aug2:#1baf7a; --aug3:#5cc79c; --none:#c3c2b7;
+  --seq1:#cde2fb; --seq2:#9ec5f4; --seq3:#6da7ec; --seq4:#3987e5; --seq5:#256abf; --seq6:#1c5cab; --seq7:#0d366b;
+  --div-n3:#1c5cab; --div-n2:#5598e7; --div-n1:#b7d3f6; --div-0:#f0efec; --div-p1:#f4c1b2; --div-p2:#e88a68; --div-p3:#c94f26;
+  --sel:#0b0b0b;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --page:#0d0d0d; --card:#1a1a19; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
+  --s1:#3987e5; --s2:#d95926; --demph:#4a4a47;
+  --auto1:#5598e7; --auto2:#184f95; --aug1:#5cc79c; --aug2:#1baf7a; --aug3:#12925f; --none:#4a4a47;
+  --seq1:#10315c; --seq2:#184f95; --seq3:#1c5cab; --seq4:#2a78d6; --seq5:#3987e5; --seq6:#6da7ec; --seq7:#9ec5f4;
+  --div-n3:#6da7ec; --div-n2:#3987e5; --div-n1:#184f95; --div-0:#383835; --div-p1:#8a3a1c; --div-p2:#c94f26; --div-p3:#e88a68;
+  --sel:#ffffff;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;}
+svg{display:block}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:no-preference){
+  .tip{transition:opacity .12s}
+  .tabbtn,.chip,.seg,.mapshape,.tile{transition:background-color .12s,opacity .12s,fill .12s}
+}
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:40;background:var(--page);border-bottom:1px solid var(--grid)}
+.hwrap{max-width:1180px;margin:0 auto;padding:10px 20px 0}
+.hrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wordmark{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.wordmark .thin{font-weight:400;color:var(--ink2)}
+.badge{font-family:var(--mono);font-size:11px;color:var(--ink2);border:1px solid var(--grid);
+  border-radius:999px;padding:2px 9px;white-space:nowrap}
+.hspace{flex:1}
+.theme{color:var(--ink2);font-size:12px;border:1px solid var(--grid);border-radius:999px;padding:3px 11px}
+.theme:hover{color:var(--ink)}
+nav{display:flex;gap:2px;margin-top:8px;overflow-x:auto}
+.tabbtn{padding:8px 13px;font-size:13.5px;color:var(--ink2);border-radius:8px 8px 0 0;white-space:nowrap}
+.tabbtn:hover{color:var(--ink)}
+.tabbtn[aria-selected="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--sel)}
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+section[hidden]{display:none}
+.lede{max-width:72ch;color:var(--ink2);margin:2px 0 18px}
+.lede strong{color:var(--ink)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{grid-column:span 12;background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:18px 20px 16px;min-width:0}
+.c6{grid-column:span 6}.c5{grid-column:span 5}.c7{grid-column:span 7}.c4{grid-column:span 4}.c8{grid-column:span 8}
+@media (max-width:900px){.c6,.c5,.c7,.c4,.c8{grid-column:span 12}}
+.kicker{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+h2{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0 0 2px;text-wrap:balance}
+.sub{font-size:12.5px;color:var(--ink2);margin:0 0 12px;max-width:70ch}
+.foot{font-size:11.5px;color:var(--muted);margin:10px 0 0;max-width:78ch}
+.foot a{color:inherit}
+/* ---------- KPI ---------- */
+.kpis{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.kpi .lbl{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi .val{font-size:30px;font-weight:650;letter-spacing:-.02em;margin-top:2px}
+.kpi.hero .val{font-size:44px}
+@media (max-width:900px){.kpi.hero .val{font-size:34px}}
+.kpi .note{font-size:11.5px;color:var(--ink2);margin-top:2px}
+/* ---------- controls ---------- */
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.seg{display:inline-flex;border:1px solid var(--grid);border-radius:8px;overflow:hidden}
+.seg button{padding:5px 12px;font-size:12.5px;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--page);font-weight:600}
+.chip{font-size:12px;color:var(--ink2);border:1px solid var(--grid);border-radius:999px;padding:3px 11px}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--page);font-weight:600}
+input[type="search"]{background:var(--card);border:1px solid var(--grid);border-radius:8px;color:var(--ink);
+  padding:6px 11px;font:inherit;font-size:13px;min-width:210px}
+input[type="search"]::placeholder{color:var(--muted)}
+select{background:var(--card);border:1px solid var(--grid);border-radius:8px;color:var(--ink);
+  padding:6px 9px;font:inherit;font-size:13px}
+/* ---------- legend ---------- */
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink2);margin:2px 0 10px}
+.legend .it{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.lk{width:14px;height:2.5px;border-radius:2px;flex:none}
+.scale{display:flex;align-items:center;gap:0;font-size:11px;color:var(--muted)}
+.scale .cell{width:34px;height:10px}
+.scale .cell:first-child{border-radius:3px 0 0 3px}.scale .cell:last-child{border-radius:0 3px 3px 0}
+/* ---------- tooltip ---------- */
+.tip{position:fixed;z-index:90;pointer-events:none;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.13);padding:8px 11px;font-size:12px;max-width:300px;
+  opacity:0}
+.tip .t{font-weight:650;font-size:12.5px;margin-bottom:2px}
+.tip .r{display:flex;gap:8px;justify-content:space-between;align-items:baseline;color:var(--ink2)}
+.tip .r b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.tip .k{display:inline-block;width:10px;height:2.5px;border-radius:2px;margin-right:5px;vertical-align:middle}
+/* ---------- tables ---------- */
+.twrap{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:6px 10px;border-bottom:1px solid var(--axis);white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+td{padding:6px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums}
+tbody tr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.iso{font-family:var(--mono);font-size:11px;color:var(--muted)}
+/* ---------- map & panels ---------- */
+.mapshape{stroke:var(--page);stroke-width:.5}
+.mapshape:hover,.mapshape.selq{stroke:var(--ink);stroke-width:1}
+.mapdot{stroke:var(--page);stroke-width:1}
+.mapdot:hover{stroke:var(--ink)}
+.tile:hover rect{stroke:var(--ink);stroke-width:1.5}
+.duo{grid-column:span 12;display:grid;gap:16px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.duo>.card{grid-column:auto}
+@media (max-width:980px){.duo{grid-template-columns:1fr}}
+.chartbox{max-width:860px}
+.panel{border:1px solid var(--grid);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h3{margin:0;font-size:15px;font-weight:650}
+.panel .meta{font-size:12px;color:var(--ink2);margin:1px 0 10px}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.statrow div{border:1px solid var(--grid);border-radius:8px;padding:7px 9px}
+.statrow .l{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.statrow .v{font-size:16px;font-weight:650;margin-top:1px}
+.statrow .u{font-size:10.5px;color:var(--muted)}
+.ph{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+.ixchip{font-family:var(--mono);font-size:10.5px;border-radius:5px;padding:1px 5px;margin-left:6px}
+.ixhi{background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--ink)}
+.ixlo{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink2)}
+.mini{font-size:12px;color:var(--ink2)}
+.notice{font-size:12.5px;color:var(--ink2);border:1px dashed var(--axis);border-radius:8px;padding:10px 12px}
+/* ---------- notes ---------- */
+.prose{max-width:76ch;font-size:13.5px;color:var(--ink2)}
+.prose h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
+.prose code{font-family:var(--mono);font-size:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);
+  border-radius:4px;padding:1px 5px}
+.prose a{color:var(--ink)}
+.prose ul{padding-left:20px;margin:6px 0}
+.prose li{margin:3px 0}
+.src{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:10px}
+.src div{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.src b{display:block;color:var(--ink)}
+.src span{color:var(--ink2)}
+.src a{color:var(--muted);font-size:11.5px;word-break:break-all}
+</style>
+
+<header>
+  <div class="hwrap">
+    <div class="hrow">
+      <span class="wordmark">Claude Usage Atlas <span class="thin">· Anthropic Economic Index</span></span>
+      <span class="badge">Aug 4–11, 2025</span>
+      <span class="hspace"></span>
+      <button class="theme" id="themeBtn" aria-label="Toggle color theme">◐ Theme</button>
+    </div>
+    <nav id="tabs" role="tablist"></nav>
+  </div>
+</header>
+<main id="main"></main>
+<div class="tip" id="tip" role="status" aria-hidden="true"></div>
+
+<script>
+const DATA = __DATA__;
+const MAP = __MAP__;
+</script>
+<script>
+'use strict';
+/* ============================ utilities ============================ */
+const $ = (s, r=document) => r.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtInt = n => n == null ? '–' : Math.round(n).toLocaleString('en-US');
+const fmtPct = (n, d=1) => n == null ? '–' : n.toFixed(d) + '%';
+const fmtX = n => n == null ? '–' : (n >= 100 ? Math.round(n) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + '×';
+const fmtCompact = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e4 ? Math.round(n/1e3)+'K' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : ''+Math.round(n);
+const fmtMoney = n => n == null ? '–' : '$' + fmtCompact(n);
+function h(tag, attrs={}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k) e.append(k);
+  return e;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs={}, ...kids){
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k) e.append(k);
+  return e;
+}
+/* tooltip singleton — textContent only */
+const tip = $('#tip');
+function showTip(ev, title, rows){
+  tip.replaceChildren();
+  if (title) tip.append(h('div', {class:'t', text:title}));
+  for (const r of rows||[]){
+    const row = h('div', {class:'r'});
+    const left = h('span');
+    if (r.key) left.append(h('span', {class:'k', style:'background:'+r.key}));
+    left.append(document.createTextNode(r.label));
+    row.append(left, h('b', {text:r.value}));
+    tip.append(row);
+  }
+  tip.style.opacity = 1; tip.setAttribute('aria-hidden','false');
+  moveTip(ev);
+}
+function moveTip(ev){
+  const pad = 14, w = tip.offsetWidth, hh = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + hh > innerHeight - 8) y = ev.clientY - hh - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip(){ tip.style.opacity = 0; tip.setAttribute('aria-hidden','true'); }
+addEventListener('scroll', hideTip, {passive:true});
+
+/* theme */
+const themeBtn = $('#themeBtn');
+let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+function applyTheme(){ document.documentElement.setAttribute('data-theme', theme); rerenderAll(); }
+themeBtn.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
+
+/* quantiles, regression */
+const quantile = (sorted, q) => {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos);
+  return sorted[lo] + (sorted[Math.min(lo+1, sorted.length-1)] - sorted[lo]) * (pos - lo);
+};
+function ols(pts){ // pts: [x,y]
+  const n = pts.length, mx = pts.reduce((a,p)=>a+p[0],0)/n, my = pts.reduce((a,p)=>a+p[1],0)/n;
+  let sxy=0, sxx=0, syy=0;
+  for (const [x,y] of pts){ sxy += (x-mx)*(y-my); sxx += (x-mx)**2; syy += (y-my)**2; }
+  const b = sxy/sxx, a = my - b*mx, r2 = (sxy*sxy)/(sxx*syy);
+  return {a, b, r2};
+}
+/* label ink for a fill */
+function inkFor(hex){
+  const c = hex.replace('#',''); const v = c.length===3 ? c.split('').map(x=>x+x).join('') : c;
+  const L = 0.2126*parseInt(v.slice(0,2),16) + 0.7152*parseInt(v.slice(2,4),16) + 0.0722*parseInt(v.slice(4,6),16);
+  return L > 150 ? '#0b0b0b' : '#ffffff';
+}
+
+/* ============================ derived data ============================ */
+const SOC = DATA.socNames;
+const L2 = DATA.l2names;
+const countries = DATA.countries, states = DATA.states;
+const byId = Object.fromEntries(countries.map(c => [c.id, c]));
+const stById = Object.fromEntries(states.map(st => [st.id, st]));
+const COLLAB_ORDER = ['directive','feedback loop','learning','task iteration','validation','none'];
+const COLLAB_INFO = {
+  'directive':      ['Directive', 'full task delegation — user hands the task over', 'auto1'],
+  'feedback loop':  ['Feedback loop', 'automated completion, human steps in on errors', 'auto2'],
+  'learning':       ['Learning', 'asking for information or explanations', 'aug1'],
+  'task iteration': ['Task iteration', 'refining the work together over turns', 'aug2'],
+  'validation':     ['Validation', 'asking Claude to check existing work', 'aug3'],
+  'none':           ['None', 'no meaningful collaboration signal', 'none'],
+};
+const SUPER = [ // cost-scatter emphasis groups
+  {key:'tech',  name:'Computer & Mathematical', socs:['15']},
+  {key:'scieng',name:'Science & Engineering',   socs:['17','19']},
+  {key:'bus',   name:'Business, Legal & Admin', socs:['11','13','23','41','43']},
+  {key:'edu',   name:'Education',               socs:['25']},
+  {key:'media', name:'Arts & Media',            socs:['27']},
+  {key:'health',name:'Health & Social',         socs:['21','29','31','39']},
+];
+const superOf = soc => (SUPER.find(g => g.socs.includes(soc)) || {key:'other', name:'Other occupations'}).key;
+const superName = key => (SUPER.find(g => g.key===key) || {name:'Other occupations'}).name;
+const REGIONS = [...new Set(countries.map(c => c.region).filter(Boolean))].sort();
+const INCOME_ORDER = ['High income','Upper-middle income','Lower-middle income','Low income'];
+
+/* income aggregate (usage share vs working-age pop share, geolocated + pop-known countries) */
+const incomeAgg = (() => {
+  const acc = {};
+  let tu = 0, tp = 0;
+  for (const c of countries){
+    if (!c.pop || !c.income || !INCOME_ORDER.includes(c.income)) continue;
+    (acc[c.income] ||= {use:0, pop:0}); acc[c.income].use += c.count; acc[c.income].pop += c.pop;
+    tu += c.count; tp += c.pop;
+  }
+  return INCOME_ORDER.map(k => ({k, use:acc[k].use/tu*100, pop:acc[k].pop/tp*100}));
+})();
+
+/* map bins */
+function makeBins(vals, n=7){
+  const sorted = [...vals].sort((a,b)=>a-b);
+  return Array.from({length:n-1}, (_,i) => quantile(sorted, (i+1)/n));
+}
+const idxBins = makeBins(countries.filter(c=>c.idx!=null).map(c=>c.idx));
+const cntBins = makeBins(countries.map(c=>c.count));
+const stIdxBins = makeBins(states.map(st=>st.idx));
+const binOf = (v, bins) => bins.reduce((acc,b) => acc + (v > b ? 1 : 0), 0);
+const SEQ = ['--seq1','--seq2','--seq3','--seq4','--seq5','--seq6','--seq7'];
+const DIV = ['--div-n3','--div-n2','--div-n1','--div-0','--div-p1','--div-p2','--div-p3'];
+const AUTO_STOPS = [42,46,49,51,54,58]; // automation % diverging thresholds around global 51
+const autoBin = v => AUTO_STOPS.reduce((acc,b) => acc + (v > b ? 1 : 0), 0);
+
+/* ============================ chart builders ============================ */
+/* horizontal bars */
+function hbars(rows, {w=620, barH=20, gap=8, labelW=210, maxV=null, color='--s1', valfmt=v=>fmtPct(v),
+                      onbar=null, note=null} = {}){
+  const H = rows.length * (barH+gap) + 4;
+  const svg = s('svg', {viewBox:`0 0 ${w} ${H}`, style:'width:100%;height:auto', role:'img'});
+  const max = maxV ?? Math.max(...rows.map(r=>r.v));
+  const plotW = w - labelW - 58;
+  rows.forEach((r0, i) => {
+    const y = i*(barH+gap);
+    const bw = Math.max(2, r0.v/max*plotW);
+    const g = s('g', {tabindex:'0', role:'listitem', 'aria-label':`${r0.label}: ${valfmt(r0.v)}`});
+    g.append(s('rect', {x:0, y, width:w, height:barH, fill:'transparent'}));
+    const maxCh = Math.max(18, Math.floor((labelW - 14) / 6.3));
+    const lbl = s('text', {x:labelW-8, y:y+barH/2+4, 'text-anchor':'end', 'font-size':'12', fill:'var(--ink2)'});
+    lbl.textContent = r0.label.length > maxCh ? r0.label.slice(0, maxCh-1)+'…' : r0.label;
+    g.append(lbl);
+    g.append(s('rect', {x:labelW, y:y+2, width:bw, height:barH-4, fill:`var(${r0.color||color})`,
+      style:'clip-path:inset(0 0 0 0 round 0 4px 4px 0)'}));
+    g.append(s('text', {x:labelW+bw+6, y:y+barH/2+4, 'font-size':'12', fill:'var(--ink)',
+      'font-variant-numeric':'tabular-nums', text:valfmt(r0.v)}));
+    const over = ev => showTip(ev, r0.full || r0.label, [{label:r0.tipLabel||'share', value:valfmt(r0.v), key:cssVarColor(r0.color||color)}, ...(r0.extra||[])]);
+    g.addEventListener('pointermove', over); g.addEventListener('focus', ev => showTip({clientX:innerWidth/2, clientY:120}, r0.full||r0.label, [{label:r0.tipLabel||'share', value:valfmt(r0.v)}]));
+    g.addEventListener('pointerleave', hideTip); g.addEventListener('blur', hideTip);
+    if (onbar){ g.style.cursor='pointer'; g.addEventListener('click', () => onbar(r0)); }
+    svg.append(g);
+  });
+  return svg;
+}
+const cssVarColor = v => v ? css(v.startsWith('--') ? v : '--'+v) : css('--s1');
+
+/* 100% stacked horizontal bars (collaboration) */
+function stack100(barsSpec, {w=640, barH=34, gap=26, labelW=86} = {}){
+  const H = barsSpec.length*(barH+gap) + 30 - gap;
+  const svg = s('svg', {viewBox:`0 0 ${w} ${H}`, style:'width:100%;height:auto', role:'img'});
+  const plotW = w - labelW - 10;
+  barsSpec.forEach((bar, bi) => {
+    const y = bi*(barH+gap);
+    svg.append(s('text', {x:labelW-10, y:y+barH/2+4, 'text-anchor':'end', 'font-size':'12.5',
+      'font-weight':'600', fill:'var(--ink)', text:bar.name}));
+    let x = labelW;
+    for (const seg of bar.segs){
+      const sw = seg.v/100*plotW;
+      const rect = s('rect', {x:x+1, y, width:Math.max(0.5, sw-2), height:barH, rx:3, fill:`var(--${seg.c})`});
+      const gg = s('g', {tabindex:'0', 'aria-label':`${bar.name} — ${seg.name}: ${fmtPct(seg.v)}`});
+      gg.append(rect);
+      const fitsName = sw > seg.name.length * 6.6 + 12, fitsVal = sw > 34;
+      if (fitsName || fitsVal){
+        const fill = inkFor(cssVarColor('--'+seg.c));
+        if (fitsName){
+          gg.append(s('text', {x:x+sw/2, y:y+barH/2-2, 'text-anchor':'middle', 'font-size':'11',
+            'font-weight':'600', fill, text:seg.name}));
+          gg.append(s('text', {x:x+sw/2, y:y+barH/2+11, 'text-anchor':'middle', 'font-size':'10.5', fill,
+            'font-variant-numeric':'tabular-nums', text:Math.round(seg.v)+'%'}));
+        } else {
+          gg.append(s('text', {x:x+sw/2, y:y+barH/2+4, 'text-anchor':'middle', 'font-size':'10.5', fill,
+            'font-variant-numeric':'tabular-nums', text:Math.round(seg.v)+'%'}));
+        }
+      }
+      const over = ev => showTip(ev, seg.name + (seg.desc ? ' — ' + seg.desc : ''), [
+        {label:bar.name || 'share', value:fmtPct(seg.v), key:cssVarColor('--'+seg.c)}]);
+      gg.addEventListener('pointermove', over); gg.addEventListener('focus', ev=>showTip({clientX:innerWidth/2,clientY:140}, seg.name, [{label:bar.name, value:fmtPct(seg.v)}]));
+      gg.addEventListener('pointerleave', hideTip); gg.addEventListener('blur', hideTip);
+      svg.append(gg);
+      x += sw;
+    }
+    // bracket annotations under bar: automation / augmentation
+    if (bar.autoPct != null){
+      const ax = labelW, aw = (bar.segs[0].v + bar.segs[1].v)/100*plotW;
+      const gx = labelW + aw, gw = (bar.segs[2].v + bar.segs[3].v + bar.segs[4].v)/100*plotW;
+      const yy = y + barH + 13;
+      svg.append(s('text', {x:ax, y:yy, 'font-size':'10.5', fill:'var(--muted)',
+        text:`automation ${bar.autoPct}%`}));
+      svg.append(s('text', {x:gx+gw, y:yy, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)',
+        text:`augmentation ${bar.augPct}%`}));
+    }
+  });
+  return svg;
+}
+
+/* dot plot (ranked, with reference line) */
+function dotplot(rows, {w=620, rowH=26, labelW=150, ref=null, refLabel='', maxV=null, valfmt=fmtX, color='--s1'} = {}){
+  const H = rows.length*rowH + 26;
+  const svg = s('svg', {viewBox:`0 0 ${w} ${H}`, style:'width:100%;height:auto', role:'img'});
+  const plotW = w - labelW - 64, max = (maxV ?? Math.max(...rows.map(r=>r.v))) * 1.06;
+  const X = v => labelW + v/max*plotW;
+  // gridline at ref
+  if (ref != null){
+    svg.append(s('line', {x1:X(ref), y1:0, x2:X(ref), y2:H-20, stroke:'var(--axis)', 'stroke-width':1}));
+    svg.append(s('text', {x:X(ref), y:H-6, 'text-anchor':'middle', 'font-size':'10.5', fill:'var(--muted)', text:refLabel}));
+  }
+  rows.forEach((r0, i) => {
+    const y = i*rowH + rowH/2;
+    const g = s('g', {tabindex:'0', 'aria-label':`${r0.label}: ${valfmt(r0.v)}`});
+    g.append(s('rect', {x:0, y:y-rowH/2, width:w, height:rowH, fill:'transparent'}));
+    g.append(s('text', {x:labelW-10, y:y+4, 'text-anchor':'end', 'font-size':'12', fill:'var(--ink2)', text:r0.label}));
+    g.append(s('line', {x1:X(0), y1:y, x2:X(r0.v), y2:y, stroke:'var(--grid)', 'stroke-width':1.5}));
+    g.append(s('circle', {cx:X(r0.v), cy:y, r:5, fill:`var(${r0.color||color})`, stroke:'var(--card)', 'stroke-width':2}));
+    g.append(s('text', {x:X(r0.v)+10, y:y+4, 'font-size':'12', fill:'var(--ink)',
+      'font-variant-numeric':'tabular-nums', text:valfmt(r0.v)}));
+    g.addEventListener('pointermove', ev => showTip(ev, r0.full||r0.label, r0.extra||[{label:'value', value:valfmt(r0.v)}]));
+    g.addEventListener('pointerleave', hideTip);
+    svg.append(g);
+  });
+  return svg;
+}
+
+/* generic log-log scatter with emphasis chips + nearest-pointer hover */
+function scatter(pts, {w=660, hgt=430, xLabel, yLabel, xfmt, yfmt, tipRows,
+                 fit=null, refDiag=false, annots=[], yRef=null, emphKey=null, legendNote=''} = {}){
+  const m = {l:56, r:16, t:14, b:42};
+  const svg = s('svg', {viewBox:`0 0 ${w} ${hgt}`, style:'width:100%;height:auto', role:'img'});
+  const xs = pts.map(p=>p.x), ys = pts.map(p=>p.y);
+  const xmin = Math.min(...xs)/1.25, xmax = Math.max(...xs)*1.25;
+  const ymin = Math.min(...ys)/1.35, ymax = Math.max(...ys)*1.35;
+  const X = v => m.l + (Math.log10(v)-Math.log10(xmin))/(Math.log10(xmax)-Math.log10(xmin))*(w-m.l-m.r);
+  const Y = v => hgt-m.b - (Math.log10(v)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin))*(hgt-m.t-m.b);
+  // grid: decade ticks
+  const decades = lo => { const out=[]; for(let e=Math.floor(Math.log10(lo)); e<7; e++) for (const k of [1]) out.push(k*10**e); return out; };
+  for (const t of decades(xmin)) if (t>=xmin && t<=xmax){
+    svg.append(s('line', {x1:X(t), y1:m.t, x2:X(t), y2:hgt-m.b, stroke:'var(--grid)', 'stroke-width':1}));
+    svg.append(s('text', {x:X(t), y:hgt-m.b+16, 'text-anchor':'middle', 'font-size':'10.5', fill:'var(--muted)',
+      'font-variant-numeric':'tabular-nums', text:xfmt(t)}));
+  }
+  for (const t of decades(ymin)) if (t>=ymin && t<=ymax){
+    svg.append(s('line', {x1:m.l, y1:Y(t), x2:w-m.r, y2:Y(t), stroke:'var(--grid)', 'stroke-width':1}));
+    svg.append(s('text', {x:m.l-8, y:Y(t)+3.5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)',
+      'font-variant-numeric':'tabular-nums', text:yfmt(t)}));
+  }
+  if (yRef != null && yRef>ymin && yRef<ymax){
+    svg.append(s('line', {x1:m.l, y1:Y(yRef), x2:w-m.r, y2:Y(yRef), stroke:'var(--axis)', 'stroke-width':1}));
+    svg.append(s('text', {x:w-m.r-4, y:Y(yRef)-5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)', text:'average (1.0×)'}));
+  }
+  if (refDiag){
+    const lo = Math.max(xmin, ymin), hi = Math.min(xmax, ymax);
+    svg.append(s('line', {x1:X(lo), y1:Y(lo), x2:X(hi), y2:Y(hi), stroke:'var(--axis)', 'stroke-width':1}));
+  }
+  svg.append(s('text', {x:(m.l+w-m.r)/2, y:hgt-8, 'text-anchor':'middle', 'font-size':'11.5', fill:'var(--ink2)', text:xLabel}));
+  svg.append(s('text', {x:14, y:(m.t+hgt-m.b)/2, 'font-size':'11.5', fill:'var(--ink2)',
+    transform:`rotate(-90 14 ${(m.t+hgt-m.b)/2})`, 'text-anchor':'middle', text:yLabel}));
+  // fit line
+  if (fit){
+    const {a,b} = fit;
+    const y1 = 10**(a + b*Math.log10(xmin*1.3)), y2 = 10**(a + b*Math.log10(xmax/1.3));
+    svg.append(s('line', {x1:X(xmin*1.3), y1:Y(y1), x2:X(xmax/1.3), y2:Y(y2),
+      stroke:'var(--ink2)', 'stroke-width':1.5, 'stroke-opacity':.6}));
+  }
+  const dotsG = s('g'); svg.append(dotsG);
+  let emph = null; // emphasized group value
+  function draw(){
+    dotsG.replaceChildren();
+    const front = [];
+    for (const p of pts){
+      const active = emph == null || p.g === emph;
+      const c = s('circle', {cx:X(p.x), cy:Y(p.y), r:p.r||5,
+        fill: active ? 'var(--s1)' : 'var(--demph)',
+        'fill-opacity': active ? .82 : .45, stroke:'var(--card)', 'stroke-width':1.5});
+      if (active && emph != null) front.push(c); else dotsG.append(c);
+      p._el = c;
+    }
+    front.forEach(c => dotsG.append(c));
+  }
+  draw();
+  // annotations (leader labels)
+  const annG = s('g'); svg.append(annG);
+  function drawAnnots(){
+    annG.replaceChildren();
+    const items = [];
+    for (const a of annots){
+      const id = typeof a === 'string' ? a : a.id;
+      const p = pts.find(q => q.id === id);
+      if (!p) continue;
+      const label = (typeof a === 'object' && a.label) ? a.label : p.name;
+      const flip = X(p.x) > w - 130; // near right edge: anchor text to the left of the dot
+      items.push({p, label, flip, lx: flip ? X(p.x)-9 : X(p.x)+9, ly: Y(p.y)-8, w: label.length*6.4});
+    }
+    // iterative relaxation: push vertically-colliding labels apart until stable
+    for (let pass = 0; pass < 12; pass++){
+      let moved = false;
+      for (let i = 0; i < items.length; i++) for (let j = i+1; j < items.length; j++){
+        const a2 = items[i], b2 = items[j];
+        const ax0 = a2.flip ? a2.lx - a2.w : a2.lx, ax1 = a2.flip ? a2.lx : a2.lx + a2.w;
+        const bx0 = b2.flip ? b2.lx - b2.w : b2.lx, bx1 = b2.flip ? b2.lx : b2.lx + b2.w;
+        if (ax0 < bx1 && bx0 < ax1 && Math.abs(a2.ly - b2.ly) < 13){
+          const up = a2.ly <= b2.ly ? a2 : b2, dn = a2.ly <= b2.ly ? b2 : a2;
+          up.ly -= 7; dn.ly += 7; moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    for (const it of items){
+      const {p, flip} = it;
+      if (Math.abs(it.ly - (Y(p.y)-8)) > 6)
+        annG.append(s('line', {x1:X(p.x)+(flip?-3:3), y1:Y(p.y)-4, x2:it.lx+(flip?-2:2), y2:it.ly+3, stroke:'var(--axis)', 'stroke-width':1}));
+      annG.append(s('text', {x:it.lx, y:it.ly, 'font-size':'11', 'font-weight':'600', fill:'var(--ink)', text:it.label,
+        'text-anchor': flip ? 'end' : 'start', stroke:'var(--card)', 'stroke-width':3, 'paint-order':'stroke'}));
+    }
+  }
+  drawAnnots();
+  // nearest-point hover across whole plot
+  svg.addEventListener('pointermove', ev => {
+    const r = svg.getBoundingClientRect();
+    const sx = (ev.clientX-r.left)/r.width*w, sy = (ev.clientY-r.top)/r.height*hgt;
+    let best = null, bd = 1e9;
+    for (const p of pts){
+      const d = (X(p.x)-sx)**2 + (Y(p.y)-sy)**2;
+      if (d < bd){ bd = d; best = p; }
+    }
+    if (best && bd < 42**2){
+      for (const p of pts) p._el.setAttribute('stroke', 'var(--card)');
+      best._el.setAttribute('stroke', 'var(--ink)');
+      showTip(ev, best.name, tipRows(best));
+    } else { hideTip(); for (const p of pts) p._el.setAttribute('stroke','var(--card)'); }
+  });
+  svg.addEventListener('pointerleave', () => { hideTip(); for (const p of pts) p._el.setAttribute('stroke','var(--card)'); });
+  return {svg, setEmph(v){ emph = v; draw(); drawAnnots(); }};
+}
+
+/* multi-line chart (concentration curves) — log x */
+function lineChart(seriesArr, {w=640, hgt=330, xLabel, yLabel} = {}){
+  const m = {l:52, r:96, t:12, b:40};
+  const svg = s('svg', {viewBox:`0 0 ${w} ${hgt}`, style:'width:100%;height:auto', role:'img'});
+  const xmax = Math.max(...seriesArr.flatMap(sr => sr.pts.map(p=>p[0])));
+  const X = v => m.l + Math.log10(v)/Math.log10(xmax)*(w-m.l-m.r);
+  const Y = v => hgt-m.b - v/100*(hgt-m.t-m.b);
+  for (const t of [0,25,50,75,100]){
+    svg.append(s('line', {x1:m.l, y1:Y(t), x2:w-m.r, y2:Y(t), stroke:'var(--grid)', 'stroke-width':1}));
+    svg.append(s('text', {x:m.l-8, y:Y(t)+3.5, 'text-anchor':'end', 'font-size':'10.5', fill:'var(--muted)', text:t+'%'}));
+  }
+  for (const t of [1,10,100,1000]){
+    if (t > xmax) continue;
+    svg.append(s('line', {x1:X(t), y1:m.t, x2:X(t), y2:hgt-m.b, stroke:'var(--grid)', 'stroke-width':1}));
+    svg.append(s('text', {x:X(t), y:hgt-m.b+16, 'text-anchor':'middle', 'font-size':'10.5', fill:'var(--muted)',
+      text:t.toLocaleString()}));
+  }
+  svg.append(s('text', {x:(m.l+w-m.r)/2, y:hgt-8, 'text-anchor':'middle', 'font-size':'11.5', fill:'var(--ink2)', text:xLabel}));
+  svg.append(s('text', {x:13, y:(m.t+hgt-m.b)/2, 'font-size':'11.5', fill:'var(--ink2)',
+    transform:`rotate(-90 13 ${(m.t+hgt-m.b)/2})`, 'text-anchor':'middle', text:yLabel}));
+  for (const sr of seriesArr){
+    const d = sr.pts.map((p,i) => (i?'L':'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+    svg.append(s('path', {d, fill:'none', stroke:`var(${sr.color})`, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+    const last = sr.pts[sr.pts.length-1];
+    svg.append(s('circle', {cx:X(last[0]), cy:Y(last[1]), r:4, fill:`var(${sr.color})`, stroke:'var(--card)', 'stroke-width':2}));
+    // no end-name labels: the two curves converge at 100%, so names would collide — the legend carries identity
+  }
+  // crosshair
+  const cross = s('line', {y1:m.t, y2:hgt-m.b, stroke:'var(--axis)', 'stroke-width':1, opacity:0});
+  svg.append(cross);
+  svg.addEventListener('pointermove', ev => {
+    const r = svg.getBoundingClientRect();
+    const sx = (ev.clientX-r.left)/r.width*w;
+    if (sx < m.l || sx > w-m.r) { cross.setAttribute('opacity',0); hideTip(); return; }
+    const rank = Math.max(1, Math.round(10**((sx-m.l)/(w-m.l-m.r)*Math.log10(xmax))));
+    cross.setAttribute('x1', X(rank)); cross.setAttribute('x2', X(rank)); cross.setAttribute('opacity',1);
+    const rows = seriesArr.map(sr => {
+      let bestP = sr.pts[0];
+      for (const p of sr.pts) if (Math.abs(Math.log10(p[0]/rank)) < Math.abs(Math.log10(bestP[0]/rank))) bestP = p;
+      return {label:sr.name, value:fmtPct(bestP[1]), key:css(sr.color)};
+    });
+    showTip(ev, `top ${rank.toLocaleString()} tasks`, rows);
+  });
+  svg.addEventListener('pointerleave', () => { cross.setAttribute('opacity',0); hideTip(); });
+  return svg;
+}
+
+/* dumbbell (two series compare) */
+function dumbbell(rows, {w=640, rowH=27, labelW=196, c1='--s1', c2='--s2', n1='Claude.ai', n2='API',
+                         valfmt=v=>fmtPct(v,1), maxV=null} = {}){
+  const H = rows.length*rowH + 8;
+  const svg = s('svg', {viewBox:`0 0 ${w} ${H}`, style:'width:100%;height:auto', role:'img'});
+  const max = (maxV ?? Math.max(...rows.flatMap(r=>[r.a,r.b]))) * 1.08;
+  const plotW = w - labelW - 50;
+  const X = v => labelW + v/max*plotW;
+  rows.forEach((r0,i) => {
+    const y = i*rowH + rowH/2;
+    const g = s('g', {tabindex:'0', 'aria-label':`${r0.label}: ${n1} ${valfmt(r0.a)}, ${n2} ${valfmt(r0.b)}`});
+    g.append(s('rect', {x:0, y:y-rowH/2, width:w, height:rowH, fill:'transparent'}));
+    const lbl = s('text',{x:labelW-10, y:y+4, 'text-anchor':'end', 'font-size':'12', fill:'var(--ink2)'});
+    lbl.textContent = r0.label.length > 30 ? r0.label.slice(0,29)+'…' : r0.label;
+    g.append(lbl);
+    g.append(s('line', {x1:X(Math.min(r0.a,r0.b)), y1:y, x2:X(Math.max(r0.a,r0.b)), y2:y, stroke:'var(--grid)', 'stroke-width':2}));
+    g.append(s('circle', {cx:X(r0.a), cy:y, r:5, fill:`var(${c1})`, stroke:'var(--card)', 'stroke-width':2}));
+    g.append(s('circle', {cx:X(r0.b), cy:y, r:5, fill:`var(${c2})`, stroke:'var(--card)', 'stroke-width':2}));
+    g.append(s('text', {x:X(Math.max(r0.a,r0.b))+9, y:y+3.5, 'font-size':'10.5', fill:'var(--muted)',
+      'font-variant-numeric':'tabular-nums', text:valfmt(Math.max(r0.a,r0.b))}));
+    g.addEventListener('pointermove', ev => showTip(ev, r0.full || r0.label, [
+      {label:n1, value:valfmt(r0.a), key:css(c1)}, {label:n2, value:valfmt(r0.b), key:css(c2)}]));
+    g.addEventListener('pointerleave', hideTip);
+    svg.append(g);
+  });
+  return svg;
+}
+function pairLegend(n1='Claude.ai (Free + Pro)', n2='1P API'){
+  const lg = h('div', {class:'legend'});
+  lg.append(h('span', {class:'it'}, h('span',{class:'sw', style:'background:var(--s1)'}), document.createTextNode(n1)));
+  lg.append(h('span', {class:'it'}, h('span',{class:'sw', style:'background:var(--s2)'}), document.createTextNode(n2)));
+  return lg;
+}
+
+/* sortable table */
+function makeTable(cols, rows, {defaultSort=null, desc=true, maxRows=null, counter=null} = {}){
+  const wrap = h('div', {class:'twrap'});
+  const table = h('table'); wrap.append(table);
+  const thead = h('thead'), tbody = h('tbody');
+  table.append(thead, tbody);
+  let sortKey = defaultSort, sortDesc = desc, data = rows;
+  const trh = h('tr');
+  for (const c of cols){
+    const th = h('th', {class:c.num?'num':'', scope:'col', text:c.name});
+    th.addEventListener('click', () => {
+      if (sortKey === c.key) sortDesc = !sortDesc; else { sortKey = c.key; sortDesc = true; }
+      render();
+    });
+    trh.append(th);
+  }
+  thead.append(trh);
+  function render(){
+    const arr = [...data];
+    if (sortKey){
+      arr.sort((a,b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        if (va == null) return 1; if (vb == null) return -1;
+        return (typeof va === 'string') ? va.localeCompare(vb) * (sortDesc?-1:1) : (vb-va) * (sortDesc?1:-1);
+      });
+    }
+    for (const th0 of thead.querySelectorAll('th')) th0.textContent = th0.textContent.replace(/ [▾▴]$/,'');
+    const i = cols.findIndex(c=>c.key===sortKey);
+    if (i>=0){ const th0 = thead.querySelectorAll('th')[i]; th0.textContent += sortDesc ? ' ▾' : ' ▴'; }
+    tbody.replaceChildren();
+    const show = maxRows ? arr.slice(0,maxRows) : arr;
+    for (const r0 of show){
+      const tr = h('tr');
+      for (const c of cols){
+        const td = h('td', {class:c.num?'num':''});
+        c.render ? c.render(td, r0) : td.textContent = c.fmt ? c.fmt(r0[c.key]) : (r0[c.key] ?? '–');
+        tr.append(td);
+      }
+      if (rows.onclick) tr.addEventListener('click', () => rows.onclick(r0));
+      tbody.append(tr);
+    }
+    if (counter) counter.textContent = maxRows && arr.length > maxRows
+      ? `showing ${maxRows} of ${arr.length.toLocaleString()} — refine the search or sort`
+      : `${arr.length.toLocaleString()} rows`;
+  }
+  render();
+  return {wrap, setData(d){ data = d; render(); }};
+}
+
+/* ============================ tabs & sections ============================ */
+const TABS = [['overview','Overview'],['world','World'],['us','United States'],['work','Work & Tasks'],['econ','API Economics'],['notes','Notes']];
+const tabsNav = $('#tabs'), mainEl = $('#main');
+const sections = {}, rendered = {};
+for (const [id, name] of TABS){
+  const btn = h('button', {class:'tabbtn', role:'tab', 'aria-selected':'false', text:name, onclick:()=>selectTab(id)});
+  btn.dataset.tab = id;
+  tabsNav.append(btn);
+  const sec = h('section', {id:'sec-'+id, hidden:'', role:'tabpanel'});
+  mainEl.append(sec); sections[id] = sec;
+}
+function selectTab(id){
+  for (const b of tabsNav.children) b.setAttribute('aria-selected', b.dataset.tab===id ? 'true':'false');
+  for (const [k, sec] of Object.entries(sections)) sec.hidden = (k !== id);
+  if (!rendered[id]){ RENDER[id](sections[id]); rendered[id] = true; }
+  try { history.replaceState(null, '', '#'+id); } catch(e){}
+  hideTip();
+}
+function rerenderAll(){
+  for (const k of Object.keys(rendered)) if (rendered[k]) { sections[k].replaceChildren(); RENDER[k](sections[k]); }
+}
+
+/* card scaffold */
+function card(cls, kicker, title, sub){
+  const c = h('div', {class:'card '+(cls||'')});
+  if (kicker) c.append(h('p', {class:'kicker', text:kicker}));
+  if (title) c.append(h('h2', {text:title}));
+  if (sub) c.append(h('p', {class:'sub', text:sub}));
+  return c;
+}
+const G = DATA.globalCai, A = DATA.globalApi, M = DATA.meta;
+
+/* collaboration bars spec */
+function collabSpec(collabObj, auto, aug, name){
+  return {name, autoPct:auto, augPct:aug,
+    segs: COLLAB_ORDER.map(k => ({name:COLLAB_INFO[k][0], desc:COLLAB_INFO[k][1], c:COLLAB_INFO[k][2], v:collabObj[k]||0}))};
+}
+function collabLegend(){
+  const lg = h('div', {class:'legend'});
+  for (const k of COLLAB_ORDER){
+    lg.append(h('span', {class:'it', title:COLLAB_INFO[k][1]},
+      h('span', {class:'sw', style:`background:var(--${COLLAB_INFO[k][2]})`}),
+      document.createTextNode(COLLAB_INFO[k][0])));
+  }
+  return lg;
+}
+
+/* ============================ OVERVIEW ============================ */
+const RENDER = {};
+RENDER.overview = sec => {
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('One week of Claude usage — '),
+    h('strong', {text:fmtInt(M.cai_total) + ' Claude.ai conversations'}),
+    document.createTextNode(' across ' + M.n_countries + ' countries and a sample of '),
+    h('strong', {text:fmtInt(M.api_records) + ' first-party API records'}),
+    document.createTextNode(' — mapped to occupational tasks, joined here with World Bank population & income data, IMF GDP, the O*NET task taxonomy, and US Census state populations.')));
+
+  const kp = h('div', {class:'kpis'});
+  const mk = (lbl, val, note, hero) => kp.append(h('div', {class:'kpi'+(hero?' hero':'')},
+    h('div',{class:'lbl',text:lbl}), h('div',{class:'val',text:val}), h('div',{class:'note',text:note})));
+  mk('Claude.ai conversations', fmtInt(M.cai_total), M.n_countries+' countries · '+fmtPct(G.notClassifiedGeoPct)+' not geolocated', true);
+  mk('1P API records sampled', fmtInt(M.api_records), 'privacy-preserving analysis of API traffic');
+  mk('O*NET tasks touched', '2,618', 'of 18,796 tasks in the occupation taxonomy');
+  mk('Global usage leader', 'Israel', fmtX(8.51) + ' its working-age population share');
+  sec.append(kp);
+
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  // 1. collaboration modes
+  const c1 = card('', 'Collaboration patterns', 'Delegation is the API default; Claude.ai is a conversation',
+    'How people work with Claude, classified per conversation. On the API, '+fmtPct(A.auto)+' of classifiable usage is automation (delegate & step back); on Claude.ai it splits nearly even with augmentation (learn, iterate, check).');
+  c1.append(collabLegend());
+  c1.append(stack100([
+    collabSpec(G.collab, G.auto, G.aug, 'Claude.ai'),
+    collabSpec(A.collab, A.auto, A.aug, '1P API'),
+  ]));
+  c1.append(h('p', {class:'foot', text:'Automation = directive + feedback loop. Augmentation = learning + task iteration + validation. Shares of classifiable collaboration; “none” excluded from the split. Hover segments for definitions.'}));
+  grid.append(c1);
+
+  // 2. what people ask for
+  const c2 = card('c7', 'Use cases', 'Coding is a fifth of Claude.ai — then school, work and money',
+    'Top request categories (coarsest tier of a bottom-up taxonomy), share of all Claude.ai conversations.');
+  const l2rows = G.l2.slice().sort((a,b)=>b[1]-a[1]).slice(0,12).map(([i,v]) => ({
+    label:L2[i].short, full:L2[i].full, v, tipLabel:'share of conversations'}));
+  c2.append(hbars(l2rows, {labelW:236}));
+  c2.append(h('p', {class:'foot', text:'“Software development” here is the general multi-domain category; web, mobile, automation, cloud and game development are counted separately. Full list with automation rates in Work & Tasks.'}));
+  grid.append(c2);
+
+  // 3. usage index top
+  const c3 = card('c5', 'Adoption', 'Where Claude punches above population',
+    'Anthropic AI Usage Index: share of Claude.ai conversations ÷ share of working-age population. 1.0× = proportional.');
+  const topIdx = countries.filter(c=>c.count>=200 && c.idx).sort((a,b)=>b.idx-a.idx).slice(0,12)
+    .map(c => ({label:c.name, v:c.idx, extra:[
+      {label:'conversations', value:fmtInt(c.count)},
+      {label:'usage index', value:fmtX(c.idx)},
+      {label:'income group', value:c.income||'–'}]}));
+  c3.append(dotplot(topIdx, {ref:1, refLabel:'1.0× — proportional', labelW:118}));
+  c3.append(h('p', {class:'foot', text:'Population: World Bank ages 15–64 (2024); Taiwan supplemented from NDC projections. Full map and rankings in the World tab.'}));
+  grid.append(c3);
+
+  // 4. income skew
+  const hiInc = incomeAgg[0];
+  const c4 = card('c6', 'Economics', `High-income countries: ${Math.round(hiInc.pop)}% of people, ${Math.round(hiInc.use)}% of usage`,
+    'Geolocated Claude.ai conversations vs working-age population, grouped by World Bank income classification.');
+  const rampInc = ['seq6','seq5','seq3','seq2'];
+  const mkbar = (name, key) => ({name, segs: incomeAgg.map((g,i)=>({name:g.k, desc:'World Bank FY2025 classification', c:rampInc[i], v:g[key]}))});
+  c4.append((() => {
+    const lg = h('div',{class:'legend'});
+    incomeAgg.forEach((g,i)=>lg.append(h('span',{class:'it'}, h('span',{class:'sw',style:`background:var(--${rampInc[i]})`}), document.createTextNode(g.k))));
+    return lg;
+  })());
+  c4.append(stack100([mkbar('Usage','use'), mkbar('People','pop')], {barH:30, gap:18, labelW:64}));
+  c4.append(h('p', {class:'foot', text:'Among the '+countries.filter(c=>c.pop&&c.income).length+' countries with both usage and population data. Ordered ramp: darker = higher income.'}));
+  grid.append(c4);
+
+  // 5. occupations teaser
+  const c5 = card('c6', 'Occupations', 'The API is a software machine; Claude.ai spreads wider',
+    'Share of task-classified usage mapped to occupation groups (SOC major groups), via the O*NET task statements each conversation was matched to.');
+  c5.append(pairLegend());
+  const socTop = G.soc.slice(0,7).map(([k,v]) => ({label:SOC[k], full:SOC[k], a:v, b:(A.soc.find(x=>x[0]===k)||[k,0])[1]}));
+  c5.append(dumbbell(socTop, {labelW:200}));
+  c5.append(h('p', {class:'foot', text:'Computer & Mathematical alone: '+fmtPct(G.soc[0][1])+' of Claude.ai vs '+fmtPct(A.soc[0][1])+' of API usage. All 22 groups in Work & Tasks.'}));
+  grid.append(c5);
+};
+
+/* ============================ WORLD ============================ */
+RENDER.world = sec => {
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('172 countries geolocated. Explore the map, the wealth–adoption relationship, and any single country’s usage profile. '),
+    h('strong', {text:'Click a country'}), document.createTextNode(' on the map or search below.')));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  /* --- map card --- */
+  const mc = card('', 'Choropleth', 'The adoption map', null);
+  const controls = h('div', {class:'controls'});
+  const metrics = [['idx','Usage index'],['count','Conversations'],['auto','Automation share']];
+  let metric = 'idx';
+  const seg = h('div', {class:'seg', role:'group', 'aria-label':'Map metric'});
+  for (const [k, name] of metrics) seg.append(h('button', {'aria-pressed':k===metric?'true':'false', text:name,
+    onclick:ev => { metric = k; for (const b of seg.children) b.setAttribute('aria-pressed', b===ev.target?'true':'false'); paint(); legend(); }}));
+  controls.append(seg);
+  const searchWrap = h('span', {style:'position:relative'});
+  const search = h('input', {type:'search', placeholder:'Search country…', 'aria-label':'Search country', list:'clist'});
+  const dl = h('datalist', {id:'clist'});
+  for (const c of countries) dl.append(h('option', {value:c.name}));
+  search.addEventListener('change', () => {
+    const c = countries.find(x => x.name.toLowerCase() === search.value.toLowerCase());
+    if (c) selectCountry(c.id);
+  });
+  searchWrap.append(search, dl); controls.append(searchWrap);
+  mc.append(controls);
+  const legendEl = h('div', {class:'legend'}); mc.append(legendEl);
+  const mapBox = h('div'); mc.append(mapBox);
+  const svg = s('svg', {viewBox:`0 0 ${MAP.w} ${MAP.h}`, style:'width:100%;height:auto', role:'img', 'aria-label':'World map of Claude usage'});
+  mapBox.append(svg);
+  const shapes = {};
+  for (const p of MAP.paths){
+    const el = s('path', {d:p.d, class:'mapshape', 'fill-rule':'evenodd', tabindex: byId[p.id] ? '0' : null});
+    svg.append(el); shapes[p.id] = {el, name:p.name};
+    wireGeo(el, p.id, p.name);
+  }
+  for (const d of MAP.dots){
+    const el = s('circle', {cx:d.x, cy:d.y, r:3.5, class:'mapdot', tabindex: byId[d.id] ? '0' : null});
+    svg.append(el); shapes[d.id] = {el, name:d.name, dot:true};
+    wireGeo(el, d.id, d.name);
+  }
+  function wireGeo(el, id, fallbackName){
+    const c = byId[id];
+    el.style.cursor = c ? 'pointer' : 'default';
+    el.addEventListener('pointermove', ev => {
+      if (!c) return showTip(ev, fallbackName, [{label:'no Claude.ai usage recorded', value:''}]);
+      showTip(ev, c.name, [
+        {label:'conversations', value:fmtInt(c.count)},
+        {label:'usage index', value:c.idx ? fmtX(c.idx) : 'n/a'},
+        {label:'automation share', value:c.auto!=null ? fmtPct(c.auto) : '<200 conv.'},
+      ]);
+    });
+    el.addEventListener('pointerleave', hideTip);
+    if (c){ el.addEventListener('click', () => selectCountry(id));
+      el.addEventListener('keydown', ev => { if (ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); selectCountry(id);} }); }
+  }
+  function fillFor(c){
+    if (!c) return 'var(--div-0)';
+    if (metric === 'idx') return c.idx == null ? 'var(--div-0)' : `var(${SEQ[binOf(c.idx, idxBins)]})`;
+    if (metric === 'count') return `var(${SEQ[binOf(c.count, cntBins)]})`;
+    return c.auto == null ? 'var(--div-0)' : `var(${DIV[autoBin(c.auto)]})`;
+  }
+  function paint(){
+    for (const [id, sh] of Object.entries(shapes)){
+      const f = fillFor(byId[id]);
+      sh.el.setAttribute('fill', f);
+      if (sh.dot && !byId[id]) sh.el.setAttribute('display','none');
+    }
+  }
+  function legend(){
+    legendEl.replaceChildren();
+    const sc = h('span', {class:'scale'});
+    if (metric === 'auto'){
+      sc.append(h('span', {style:'margin-right:6px', text:'more augmentation'}));
+      for (const v of DIV) sc.append(h('span', {class:'cell', style:`background:var(${v})`}));
+      sc.append(h('span', {style:'margin-left:6px', text:'more automation'}));
+      legendEl.append(sc, h('span', {class:'it', text:'· centered at ~50% · gray = <200 conversations'}));
+    } else {
+      const bins = metric==='idx' ? idxBins : cntBins;
+      const f = metric==='idx' ? (v=>v.toFixed(v<1?2:1)+'×') : fmtCompact;
+      sc.append(h('span', {style:'margin-right:6px', text:'low'}));
+      for (const v of SEQ) sc.append(h('span', {class:'cell', style:`background:var(${v})`}));
+      sc.append(h('span', {style:'margin-left:6px', text:'high'}));
+      legendEl.append(sc, h('span', {class:'it', text:`· septile bins, ${f(bins[0])} → ${f(bins[5])} · gray = no data`}));
+    }
+  }
+  paint(); legend();
+  mc.append(h('p', {class:'foot', text:'Small countries and territories (Singapore, Malta, Bahrain, …) are drawn as dots. Usage index = share of conversations ÷ share of world working-age population.'}));
+
+  /* --- profile panel --- */
+  const duo = h('div', {class:'duo'});
+  const scWrap = h('div', {class:'card', style:'padding:18px 20px'});
+  const panel = h('div', {class:'card'});
+  duo.append(scWrap, panel);
+  grid.append(mc, duo);
+
+  let selected = 'US';
+  function selectCountry(id, scroll=true){
+    selected = id;
+    for (const [gid, sh] of Object.entries(shapes)) sh.el.classList.toggle('selq', gid===id);
+    renderProfile();
+    if (scroll) panel.scrollIntoView({block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto':'smooth'});
+  }
+  function renderProfile(){
+    const c = byId[selected];
+    panel.replaceChildren();
+    panel.append(h('p', {class:'kicker', text:'Country profile'}));
+    panel.append(h('h3', {text:c.name}));
+    panel.append(h('p', {class:'meta', text:[c.region, c.income].filter(Boolean).join(' · ')}));
+    const st = h('div', {class:'statrow'});
+    const mkstat = (l, v, u) => st.append(h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), u?h('div',{class:'u',text:u}):null));
+    mkstat('Conversations', fmtInt(c.count), fmtPct(c.pct,2)+' of global');
+    mkstat('Usage index', c.idx?fmtX(c.idx):'n/a', c.idx ? (c.idx>=1?'over':'under')+'-represented' : 'no population data');
+    mkstat('Per 100k adults', c.pop ? (c.count/c.pop*1e5).toFixed(1) : '–', 'weekly, ages 15–64');
+    mkstat('GDP per adult', fmtMoney(c.gdppc), 'IMF 2024');
+    panel.append(st);
+    if (!c.collab){
+      panel.append(h('p', {class:'notice', text:'Fewer than 200 conversations this week — facet breakdowns are suppressed for reliability (matching the AEI reporting threshold). The map and table still show raw volume.'}));
+      return;
+    }
+    panel.append(h('div', {class:'ph', text:'How people collaborate'}));
+    panel.append(stack100([collabSpec(c.collab, c.auto, c.aug, '')], {w:560, barH:30, gap:22, labelW:6}));
+    panel.append(collabLegend());
+    panel.append(h('div', {class:'ph', text:'Top use cases — share of country’s conversations'}));
+    const rows = c.reqs.slice(0,6).map(([i,p,ix]) => ({label:L2[i].short, full:L2[i].full, v:p, ix,
+      extra:[{label:'vs global average', value:fmtX(ix)}]}));
+    panel.append(hbars(rows, {w:560, labelW:212, barH:18, gap:7}));
+    if (c.over && c.over.length){
+      const line = h('p', {class:'mini'}); line.append(document.createTextNode('Over-indexes on: '));
+      c.over.forEach(([i,p,ix],k) => {
+        if (k) line.append(document.createTextNode(' · '));
+        line.append(document.createTextNode(L2[i].short));
+        line.append(h('span', {class:'ixchip ixhi', text:fmtX(ix)}));
+      });
+      panel.append(line);
+    }
+    if (c.soc && c.soc.length){
+      panel.append(h('div', {class:'ph', text:'Occupation mix of classified tasks'}));
+      const srows = c.soc.slice(0,5).map(([k,v]) => ({label:SOC[k], v, tipLabel:'share of classified tasks'}));
+      panel.append(hbars(srows, {w:560, labelW:212, barH:16, gap:6}));
+    }
+  }
+
+  /* --- GDP scatter --- */
+  scWrap.append(h('p', {class:'kicker', text:'Wealth & adoption'}));
+  scWrap.append(h('h2', {text:'Richer countries use Claude more — the outliers tell the story'}));
+  const pts = countries.filter(c => c.count>=200 && c.idx && c.gdppc)
+    .map(c => ({id:c.id, name:c.name, x:c.gdppc, y:c.idx, g:c.region, r:Math.max(3.5, Math.sqrt(c.count)/28), c}));
+  const fit = ols(pts.map(p => [Math.log10(p.x), Math.log10(p.y)]));
+  scWrap.append(h('p', {class:'sub', text:`Each dot is a country (size = conversations). Log–log slope ${fit.b.toFixed(2)}: a 10× richer country runs ~${(10**fit.b).toFixed(0)}× higher usage index (R² ${fit.r2.toFixed(2)}). Israel, Singapore and South Korea sit far above the line; the Gulf states sit below it.`}));
+  const chips = h('div', {class:'controls'});
+  const sc2 = scatter(pts, {
+    xLabel:'GDP per working-age adult, 2024 (log)', yLabel:'usage index (log)',
+    xfmt:v=>'$'+fmtCompact(v), yfmt:v=>v+'×',
+    fit, annots:['IL','SG','US','KR','IN','BR','ID','NG','AE','JP','QA','KE'],
+    tipRows: p => [
+      {label:'usage index', value:fmtX(p.y)},
+      {label:'GDP per adult', value:fmtMoney(p.x)},
+      {label:'conversations', value:fmtInt(p.c.count)},
+      {label:'region', value:p.g||'–'},
+    ]});
+  let cur = null;
+  chips.append(h('span', {class:'mini', text:'Highlight:'}));
+  for (const r0 of REGIONS){
+    const b = h('button', {class:'chip', 'aria-pressed':'false', text:r0});
+    b.addEventListener('click', () => {
+      cur = cur === r0 ? null : r0;
+      for (const bb of chips.querySelectorAll('.chip')) bb.setAttribute('aria-pressed', bb.textContent===cur?'true':'false');
+      sc2.setEmph(cur);
+    });
+    chips.append(b);
+  }
+  scWrap.append(chips, sc2.svg);
+  scWrap.append(h('p', {class:'foot', text:'Countries with ≥200 conversations, known GDP (IMF WEO 2024) and population (World Bank 2024). Gray = outside highlighted region. Hover any dot; the rankings table below carries every value.'}));
+
+  /* --- rankings table --- */
+  const tc = card('', 'Rankings', 'Every country, sortable', 'The table twin of the map and scatter — search, sort, click a row to load its profile.');
+  const tsearch = h('input', {type:'search', placeholder:'Filter countries…', 'aria-label':'Filter countries'});
+  const counter = h('span', {class:'mini'});
+  tc.append(h('div', {class:'controls'}, tsearch, counter));
+  const cols = [
+    {name:'Country', key:'name', render:(td,r0)=>{ td.textContent=r0.name; td.append(h('span',{class:'iso',text:' '+r0.id})); }},
+    {name:'Region', key:'region', fmt:v=>v||'–'},
+    {name:'Income', key:'income', fmt:v=>(v||'–').replace(' income','')},
+    {name:'Conversations', key:'count', num:true, fmt:fmtInt},
+    {name:'Share', key:'pct', num:true, fmt:v=>fmtPct(v,2)},
+    {name:'Usage index', key:'idx', num:true, fmt:v=>v?fmtX(v):'–'},
+    {name:'Per 100k', key:'per100k', num:true, fmt:v=>v?v.toFixed(1):'–'},
+    {name:'Automation', key:'auto', num:true, fmt:v=>v!=null?fmtPct(v):'–'},
+  ];
+  const rows = countries.map(c => ({...c, per100k: c.pop ? c.count/c.pop*1e5 : null}));
+  rows.onclick = r0 => selectCountry(r0.id);
+  const tbl = makeTable(cols, rows, {defaultSort:'count', maxRows:400, counter});
+  tsearch.addEventListener('input', () => {
+    const q = tsearch.value.toLowerCase();
+    const f = rows.filter(r0 => r0.name.toLowerCase().includes(q) || (r0.region||'').toLowerCase().includes(q) || (r0.income||'').toLowerCase().includes(q));
+    f.onclick = rows.onclick; tbl.setData(f);
+  });
+  tc.append(tbl.wrap);
+  grid.append(tc);
+
+  selectCountry('US', false);
+}
+
+/* ============================ UNITED STATES ============================ */
+RENDER.us = sec => {
+  const dc = stById.DC, ut = stById.UT, ca = stById.CA;
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('51 jurisdictions, '), h('strong', {text: fmtInt(states.reduce((a,s0)=>a+s0.count,0)) + ' geolocated conversations'}),
+    document.createTextNode('. Washington DC out-uses every state per capita ('+fmtX(dc.idx)+'), Utah is the quiet #2 ('+fmtX(ut.idx)+'), and California alone is '+fmtPct(ca.count/states.reduce((a,s0)=>a+s0.count,0)*100,0)+' of US usage. Click a tile.')));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  const mc = card('', 'Tile map', 'Per-capita adoption by state', null);
+  let metric = 'idx';
+  const seg = h('div', {class:'seg', role:'group'});
+  for (const [k,name] of [['idx','Usage index'],['count','Conversations'],['auto','Automation share']])
+    seg.append(h('button', {'aria-pressed':k===metric?'true':'false', text:name, onclick:ev => {
+      metric = k; for (const b of seg.children) b.setAttribute('aria-pressed', b===ev.target?'true':'false'); paint(); legend(); }}));
+  mc.append(h('div', {class:'controls'}, seg));
+  const legendEl = h('div', {class:'legend'}); mc.append(legendEl);
+
+  const TILES = {AK:[0,0],ME:[11,0],VT:[10,1],NH:[11,1],
+    WA:[1,2],ID:[2,2],MT:[3,2],ND:[4,2],MN:[5,2],IL:[6,2],WI:[7,2],MI:[8,2],NY:[9,2],RI:[10,2],MA:[11,2],
+    OR:[1,3],NV:[2,3],WY:[3,3],SD:[4,3],IA:[5,3],IN:[6,3],OH:[7,3],PA:[8,3],NJ:[9,3],CT:[10,3],
+    CA:[1,4],UT:[2,4],CO:[3,4],NE:[4,4],MO:[5,4],KY:[6,4],WV:[7,4],VA:[8,4],MD:[9,4],DE:[10,4],
+    AZ:[2,5],NM:[3,5],KS:[4,5],AR:[5,5],TN:[6,5],NC:[7,5],SC:[8,5],DC:[9,5],
+    OK:[4,6],LA:[5,6],MS:[6,6],AL:[7,6],GA:[8,6],
+    HI:[0,7],TX:[4,7],FL:[9,7]};
+  const CELL = 56, GAP = 5;
+  const svg = s('svg', {viewBox:`0 0 ${12*(CELL+GAP)} ${8*(CELL+GAP)}`, style:'width:100%;max-width:760px;height:auto;margin:0 auto', role:'img', 'aria-label':'US state tile map'});
+  mc.append(svg);
+  const tiles = {};
+  const stBinsByMetric = {idx:stIdxBins, count:makeBins(states.map(s0=>s0.count)), };
+  for (const s0 of states){
+    const pos = TILES[s0.id]; if (!pos) continue;
+    const [cx, cy] = pos;
+    const g = s('g', {class:'tile', tabindex:'0', style:'cursor:pointer', 'aria-label':s0.name});
+    const rect = s('rect', {x:cx*(CELL+GAP), y:cy*(CELL+GAP), width:CELL, height:CELL, rx:6});
+    const t1 = s('text', {x:cx*(CELL+GAP)+CELL/2, y:cy*(CELL+GAP)+CELL/2-3, 'text-anchor':'middle',
+      'font-size':'13', 'font-weight':'700'});
+    t1.textContent = s0.id;
+    const t2 = s('text', {x:cx*(CELL+GAP)+CELL/2, y:cy*(CELL+GAP)+CELL/2+12, 'text-anchor':'middle', 'font-size':'9.5',
+      'font-variant-numeric':'tabular-nums'});
+    g.append(rect, t1, t2);
+    g.addEventListener('pointermove', ev => showTip(ev, s0.name, [
+      {label:'conversations', value:fmtInt(s0.count)},
+      {label:'usage index', value:fmtX(s0.idx)},
+      {label:'automation share', value:s0.auto!=null?fmtPct(s0.auto):'–'}]));
+    g.addEventListener('pointerleave', hideTip);
+    g.addEventListener('click', () => selectState(s0.id));
+    g.addEventListener('keydown', ev => { if (ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); selectState(s0.id);} });
+    svg.append(g);
+    tiles[s0.id] = {rect, t1, t2, s:s0};
+  }
+  function paint(){
+    for (const {rect, t1, t2, s:s0} of Object.values(tiles)){
+      let fillVar;
+      if (metric==='auto') fillVar = DIV[autoBin(s0.auto ?? 50)];
+      else fillVar = SEQ[binOf(s0[metric], stBinsByMetric[metric])];
+      const fill = css(fillVar);
+      rect.setAttribute('fill', `var(${fillVar})`);
+      const ink = inkFor(fill);
+      t1.setAttribute('fill', ink); t2.setAttribute('fill', ink);
+      t2.textContent = metric==='idx' ? s0.idx.toFixed(1)+'×' : metric==='count' ? fmtCompact(s0.count) : Math.round(s0.auto ?? 0)+'%';
+    }
+  }
+  function legend(){
+    legendEl.replaceChildren();
+    const sc = h('span', {class:'scale'});
+    if (metric==='auto'){
+      sc.append(h('span', {style:'margin-right:6px', text:'more augmentation'}));
+      for (const v of DIV) sc.append(h('span', {class:'cell', style:`background:var(${v})`}));
+      sc.append(h('span', {style:'margin-left:6px', text:'more automation'}));
+    } else {
+      sc.append(h('span', {style:'margin-right:6px', text:'low'}));
+      for (const v of SEQ) sc.append(h('span', {class:'cell', style:`background:var(${v})`}));
+      sc.append(h('span', {style:'margin-left:6px', text:'high'}));
+    }
+    legendEl.append(sc, h('span', {class:'it', text:'· septile bins across states'}));
+  }
+  paint(); legend();
+  mc.append(h('p', {class:'foot', text:'Usage index = state share of US conversations ÷ share of US working-age population (Census 2024, civilian). Values printed on tiles; every number also in the table below.'}));
+
+  const duo = h('div', {class:'duo'});
+  const rankCard = h('div', {class:'card'});
+  const panel = h('div', {class:'card'});
+  duo.append(rankCard, panel);
+  grid.append(mc, duo);
+
+  rankCard.append(h('p', {class:'kicker', text:'Per-capita leaders'}));
+  rankCard.append(h('h2', {text:'DC first, Utah close behind'}));
+  rankCard.append(h('p', {class:'sub', text:'Usage index, top 15 states. The District’s policy-and-knowledge-work economy tops the nation; Utah’s tech corridor beats every coastal state but California.'}));
+  const topSt = states.slice().sort((a,b)=>b.idx-a.idx).slice(0,15)
+    .map(s0 => ({label:s0.name, v:s0.idx, extra:[
+      {label:'conversations', value:fmtInt(s0.count)},
+      {label:'usage index', value:fmtX(s0.idx)}]}));
+  rankCard.append(dotplot(topSt, {ref:1, refLabel:'1.0×', labelW:150, w:600}));
+
+  let selSt = 'CA';
+  function selectState(id){
+    selSt = id; renderSt();
+  }
+  function renderSt(){
+    const s0 = stById[selSt];
+    panel.replaceChildren();
+    panel.append(h('p', {class:'kicker', text:'State profile'}));
+    panel.append(h('h3', {text:s0.name}));
+    const st = h('div', {class:'statrow'});
+    const mkstat = (l,v,u) => st.append(h('div', {}, h('div',{class:'l',text:l}), h('div',{class:'v',text:v}), u?h('div',{class:'u',text:u}):null));
+    mkstat('Conversations', fmtInt(s0.count), fmtPct(s0.count/states.reduce((a,x)=>a+x.count,0)*100,1)+' of US');
+    mkstat('Usage index', fmtX(s0.idx), 'vs US average');
+    mkstat('Per 100k adults', s0.pop?(s0.count/s0.pop*1e5).toFixed(1):'–', 'weekly, ages 15–64');
+    mkstat('Automation', s0.auto!=null?fmtPct(s0.auto):'–', 'of classifiable collab.');
+    panel.append(st);
+    if (!s0.reqs){ panel.append(h('p', {class:'notice', text:'Under 100 conversations — breakdowns suppressed.'})); return; }
+    if (s0.collab){
+      panel.append(h('div', {class:'ph', text:'Collaboration'}));
+      panel.append(stack100([collabSpec(s0.collab, s0.auto, s0.aug, '')], {w:560, barH:28, gap:22, labelW:6}));
+      panel.append(collabLegend());
+    }
+    panel.append(h('div', {class:'ph', text:'Top use cases — share of state’s conversations'}));
+    panel.append(hbars(s0.reqs.slice(0,6).map(([i,p,ix]) => ({label:L2[i].short, full:L2[i].full, v:p,
+      extra:[{label:'vs national average', value:fmtX(ix)}]})), {w:560, labelW:212, barH:18, gap:7}));
+    if (s0.over && s0.over.length){
+      const line = h('p', {class:'mini'}); line.append(document.createTextNode('Over-indexes on: '));
+      s0.over.forEach(([i,p,ix],k) => {
+        if (k) line.append(document.createTextNode(' · '));
+        line.append(document.createTextNode(L2[i].short), h('span', {class:'ixchip ixhi', text:fmtX(ix)}));
+      });
+      panel.append(line);
+    }
+    if (s0.soc && s0.soc.length){
+      panel.append(h('div', {class:'ph', text:'Occupation mix of classified tasks'}));
+      panel.append(hbars(s0.soc.slice(0,5).map(([k,v]) => ({label:SOC[k], v})), {w:560, labelW:212, barH:16, gap:6}));
+    }
+  }
+  renderSt();
+
+  const tc = card('', 'All states', 'Sortable table', null);
+  const cols = [
+    {name:'State', key:'name', render:(td,r0)=>{ td.textContent = r0.name; td.append(h('span',{class:'iso',text:' '+r0.id})); }},
+    {name:'Conversations', key:'count', num:true, fmt:fmtInt},
+    {name:'Usage index', key:'idx', num:true, fmt:fmtX},
+    {name:'Per 100k adults', key:'per100k', num:true, fmt:v=>v?v.toFixed(1):'–'},
+    {name:'Automation', key:'auto', num:true, fmt:v=>v!=null?fmtPct(v):'–'},
+    {name:'Top use case', key:'top', fmt:v=>v||'–'},
+  ];
+  const rows = states.map(s0 => ({...s0, per100k: s0.pop?s0.count/s0.pop*1e5:null,
+    top: s0.reqs ? L2[s0.reqs[0][0]].short : null}));
+  rows.onclick = r0 => selectState(r0.id);
+  tc.append(makeTable(cols, rows, {defaultSort:'idx'}).wrap);
+  grid.append(tc);
+};
+
+/* ============================ WORK & TASKS ============================ */
+RENDER.work = sec => {
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('Every conversation was matched to a task from the US Department of Labor’s O*NET occupational taxonomy — the same 18,796 statements used to describe what every American job involves. This is the join that turns chat logs into labor-market data.')));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  // SOC full comparison
+  const c1 = card('', 'Occupation groups', 'Claude.ai vs API across all of work',
+    'Share of task-classified usage attributed to each SOC major occupation group. Tasks that appear in several occupations are split fractionally.');
+  c1.append(pairLegend());
+  const keys = [...new Set([...G.soc.map(x=>x[0]), ...A.soc.map(x=>x[0])])];
+  const rows1 = keys.map(k => ({label:SOC[k]||k, a:(G.soc.find(x=>x[0]===k)||[0,0])[1], b:(A.soc.find(x=>x[0]===k)||[0,0])[1]}))
+    .sort((x,y)=>Math.max(y.a,y.b)-Math.max(x.a,x.b)).slice(0,14);
+  c1.append(dumbbell(rows1, {labelW:216, w:680}));
+  c1.append(h('p', {class:'foot', text:'Groups beyond the top 14 each hold <1% on both platforms. Occupational coverage of tasks: 100% of the 2,618 matched task statements.'}));
+  grid.append(c1);
+
+  // top tasks with toggle
+  const c2 = card('c7', 'Tasks', 'The single most common task: writing and fixing code',
+    'Top O*NET task statements by share of conversations.');
+  let plat = 'cai';
+  const seg = h('div', {class:'seg'});
+  seg.append(h('button', {'aria-pressed':'true', text:'Claude.ai', onclick:ev=>{plat='cai';tgl(ev);draw2();}}));
+  seg.append(h('button', {'aria-pressed':'false', text:'1P API', onclick:ev=>{plat='api';tgl(ev);draw2();}}));
+  const tgl = ev => { for (const b of seg.children) b.setAttribute('aria-pressed', b===ev.target?'true':'false'); };
+  c2.append(h('div', {class:'controls'}, seg));
+  const box2 = h('div'); c2.append(box2);
+  function draw2(){
+    const src = (plat==='cai'?G:A).topTasks.filter(t=>t.soc).slice(0,12);
+    box2.replaceChildren(hbars(src.map(t => ({label:t.t, full:t.t, v:t.pct, color:plat==='cai'?'--s1':'--s2',
+      extra:[{label:'occupation', value:t.occ}, {label:'group', value:SOC[t.soc]||''}]})), {labelW:300, w:660}));
+  }
+  draw2();
+  c2.append(h('p', {class:'foot', text:'Labels truncated — hover for the full statement and its source occupation.'}));
+  grid.append(c2);
+
+  // concentration
+  const c3 = card('c5', 'Concentration', 'A long tail of work',
+    'Cumulative share of task-classified usage vs task rank (log scale).');
+  const lg3 = pairLegend(); c3.append(lg3);
+  c3.append(lineChart([
+    {name:'Claude.ai', color:'--s1', pts:G.conc},
+    {name:'API', color:'--s2', pts:A.conc},
+  ], {xLabel:'task rank (log)', yLabel:'cumulative share of usage'}));
+  const cume = r => { const a = r.find(p=>p[0]>=100); return a?a[1]:null; };
+  c3.append(h('p', {class:'foot', text:`The top 100 tasks cover ${Math.round(cume(A.conc))}% of API usage but only ${Math.round(cume(G.conc))}% of Claude.ai — consumer usage spreads much further into the tail of work.`}));
+  grid.append(c3);
+
+  // use-case explorer
+  const c4 = card('', 'Use-case explorer', 'What each use is, how automated it runs, and where it over-indexes',
+    'All 25 top-tier Claude.ai request categories. The automation bar is the share of classifiable collaboration that is directive or feedback-loop. Click a row for the countries that lean on it most.');
+  const reqAutoMap = Object.fromEntries(G.reqAuto.map(([i,v]) => [i, v]));
+  const list = h('div');
+  const detail = h('div', {class:'panel', style:'margin-top:10px', hidden:''});
+  const rows4 = G.l2.slice().sort((a,b)=>b[1]-a[1]).map(([i,v]) => ({i, label:L2[i].short, full:L2[i].full, v, auto:reqAutoMap[i]}));
+  list.append(hbars(rows4.map(r0 => ({...r0, tipLabel:'share of conversations',
+    extra:[{label:'automation share', value:r0.auto!=null?fmtPct(r0.auto):'–'}]})),
+    {labelW:236, w:680, onbar: r0 => showDetail(r0)}));
+  function showDetail(r0){
+    detail.hidden = false;
+    detail.replaceChildren();
+    detail.append(h('p', {class:'kicker', text:'Use case'}));
+    detail.append(h('h3', {text:L2[r0.i].short}));
+    detail.append(h('p', {class:'meta', text:L2[r0.i].full}));
+    const st = h('div', {class:'statrow', style:'grid-template-columns:repeat(3,1fr)'});
+    st.append(h('div', {}, h('div',{class:'l',text:'Global share'}), h('div',{class:'v',text:fmtPct(r0.v)})));
+    st.append(h('div', {}, h('div',{class:'l',text:'Automation'}), h('div',{class:'v',text:r0.auto!=null?fmtPct(r0.auto):'–'}), h('div',{class:'u',text:'directive + feedback loop'})));
+    const geo = DATA.l2geo[r0.i] || [];
+    st.append(h('div', {}, h('div',{class:'l',text:'Leans most on it'}), h('div',{class:'v',text: geo[0] ? (byId[geo[0][0]]?.name || geo[0][0]) : '–'}), geo[0]?h('div',{class:'u',text:fmtX(geo[0][1])+' the global rate'}):null));
+    detail.append(st);
+    if (geo.length){
+      detail.append(h('div', {class:'ph', text:'Over-indexing countries (≥1,000 conversations)'}));
+      const line = h('p', {class:'mini'});
+      geo.forEach(([id,ix],k) => {
+        if (k) line.append(document.createTextNode(' · '));
+        line.append(document.createTextNode(byId[id]?.name || id), h('span',{class:'ixchip ixhi', text:fmtX(ix)}));
+      });
+      detail.append(line);
+    }
+  }
+  c4.append(list, detail);
+  grid.append(c4);
+
+  // granular L1
+  const c5 = card('', 'Finer grain', 'The middle tier: 25 most common specific asks (Claude.ai)',
+    'One level deeper in the request taxonomy — debugging beats building, editing beats drafting.');
+  c5.append(hbars(G.l1.map(r0 => ({label:r0.short, full:r0.name, v:r0.pct, tipLabel:'share of conversations'})), {labelW:236, w:680, barH:17, gap:7}));
+  grid.append(c5);
+};
+
+/* ============================ API ECONOMICS ============================ */
+RENDER.econ = sec => {
+  const te = DATA.tasksEcon;
+  const hi = te.filter(t=>t.n>=50).sort((a,b)=>b.cost-a.cost)[0];
+  const lo = te.filter(t=>t.n>=50).sort((a,b)=>a.cost-b.cost)[0];
+  sec.append(h('p', {class:'lede'},
+    document.createTextNode('The API data carries something the consumer data can’t: '),
+    h('strong', {text:'normalized cost and token intensity per task'}),
+    document.createTextNode(` (1.0× = the average task). The spread is enormous — ${fmtX(hi.cost/lo.cost)} between the priciest and cheapest common task — and it redraws the map of where the compute actually goes.`)));
+  const grid = h('div', {class:'grid'}); sec.append(grid);
+
+  // cost scatter
+  const c1 = card('', 'Cost per task', 'Mathematics is the most compute-hungry work Claude does',
+    'Each dot is an O*NET task in API traffic: how often it appears (x) vs its mean cost per record (y). Both log scales; dot size = sample count.');
+  const pts = te.filter(t=>t.pct>0 && t.cost>0).map(t => ({
+    id:t.task, name:t.task.length>90?t.task.slice(0,89)+'…':t.task, x:t.pct, y:t.cost,
+    g:superOf(t.soc), r:Math.min(14, Math.max(3, Math.sqrt(t.n)/14)), t}));
+  const chips = h('div', {class:'controls'});
+  const annotFor = (prefix, label) => {
+    const t = te.find(x=>x.task.startsWith(prefix));
+    return t ? {id:t.task, label} : null;
+  };
+  const sc1 = scatter(pts, {
+    xLabel:'share of API records (log)', yLabel:'cost index (log)',
+    xfmt:v=>v+'%', yfmt:v=>v+'×', yRef:1,
+    annots:[
+      annotFor('Conduct research to extend mathematical', 'Mathematical research'),
+      annotFor('Modify existing software to correct errors, allow', 'Modifying & fixing software'),
+      annotFor('Greet customers', 'Greeting customers'),
+      annotFor('Develop or apply data mining', 'Data mining & ML'),
+    ].filter(Boolean),
+    tipRows: p => [
+      {label:'occupation', value:p.t.occ},
+      {label:'cost index', value:fmtX(p.y)},
+      {label:'share of records', value:fmtPct(p.x,3)},
+      {label:'automation', value:p.t.auto!=null?fmtPct(p.t.auto):'–'},
+    ]});
+  chips.append(h('span', {class:'mini', text:'Highlight:'}));
+  let cur = null;
+  for (const g of [...SUPER, {key:'other', name:'Other occupations'}]){
+    const b = h('button', {class:'chip', 'aria-pressed':'false', text:g.name});
+    b.addEventListener('click', () => {
+      cur = cur===g.key ? null : g.key;
+      for (const bb of chips.querySelectorAll('.chip')) bb.setAttribute('aria-pressed', bb.textContent===superName(cur)?'true':'false');
+      sc1.setEmph(cur);
+    });
+    chips.append(b);
+  }
+  const box1 = h('div', {class:'chartbox'}); box1.append(sc1.svg);
+  c1.append(chips, box1);
+  c1.append(h('p', {class:'foot', text:`Highest cost with ≥50 records: “${hi.task.slice(0,80)}…” at ${fmtX(hi.cost)}. Cheapest: “${lo.task}” at ${fmtX(lo.cost)} — a ${fmtX(hi.cost/lo.cost)} spread. Cost index is normalized so 1.0× = the average task record; it reflects tokens × model price, not dollars.`}));
+  grid.append(c1);
+
+  // token scatter
+  const c2 = card('c6', 'Token shape', 'Reading tasks vs writing tasks',
+    'Mean prompt tokens (x) vs completion tokens (y) per task, each normalized to 1.0× = average. The diagonal is “balanced”.');
+  const pts2 = te.filter(t=>t.pt>0 && t.ct>0).map(t => ({
+    id:t.task, name:t.task.length>90?t.task.slice(0,89)+'…':t.task, x:t.pt, y:t.ct,
+    g:superOf(t.soc), r:Math.min(12, Math.max(3, Math.sqrt(t.n)/14)), t}));
+  const sc2 = scatter(pts2, {
+    hgt:400, xLabel:'prompt-token index (log)', yLabel:'completion-token index (log)',
+    xfmt:v=>v+'×', yfmt:v=>v+'×', refDiag:true,
+    tipRows: p => [
+      {label:'occupation', value:p.t.occ},
+      {label:'prompt tokens', value:fmtX(p.x)},
+      {label:'completion tokens', value:fmtX(p.y)},
+      {label:'cost', value:fmtX(p.t.cost)},
+    ]});
+  c2.append(sc2.svg);
+  c2.append(h('p', {class:'foot', text:'Below the diagonal: input-heavy work — reviewing, classifying, extracting (lots of context in, little out). Above it: generative work — drafting, coding, mathematical derivation.'}));
+  grid.append(c2);
+
+  // compute-weighted occupations
+  const c3 = card('c6', 'Where the compute goes', 'Weight tasks by cost and the mix shifts',
+    'Share of API task usage vs share of estimated compute (usage × cost index), by occupation group.');
+  const lg = h('div', {class:'legend'});
+  lg.append(h('span',{class:'it'}, h('span',{class:'sw', style:'background:var(--s1)'}), document.createTextNode('share of records')));
+  lg.append(h('span',{class:'it'}, h('span',{class:'sw', style:'background:var(--s2)'}), document.createTextNode('share of compute (cost-weighted)')));
+  c3.append(lg);
+  const scRows = Object.entries(A.socCompute).map(([k,v]) => ({label:SOC[k]||k, a:v.use, b:v.compute, d:v.compute-v.use}))
+    .sort((x,y)=>y.b-x.b).slice(0,12);
+  c3.append(dumbbell(scRows, {labelW:216, c1:'--s1', c2:'--s2', n1:'records', n2:'compute', w:660}));
+  c3.append(h('p', {class:'foot', text:'Science and math tasks punch far above their record count in compute; administrative and service tasks fall away. Estimated: mean cost index × usage share, fractionally attributed across occupations.'}));
+  grid.append(c3);
+
+  // automation by API use case
+  const c4 = card('c6', 'Automation gradient', 'What gets delegated, what stays supervised',
+    'Automation share of classifiable collaboration for the largest API use-case categories.');
+  const arows = A.reqAuto.filter(r0=>r0.pct>=0.8).sort((a,b)=>b.auto-a.auto)
+    .map(r0 => ({label:r0.short, full:r0.name, v:r0.auto, tipLabel:'automation share',
+      extra:[{label:'share of API records', value:fmtPct(r0.pct)}]}));
+  c4.append(hbars(arows, {labelW:226, w:640, maxV:100, barH:16, gap:7, valfmt:v=>fmtPct(v,0)}));
+  c4.append(h('p', {class:'foot', text:'Categories holding ≥0.8% of API records. Even the most conversational API work runs more automated than the Claude.ai average (51%).'}));
+  grid.append(c4);
+
+  // task economics table
+  const c5 = card('c6', 'Task economics table', 'Search all 500 measured tasks', null);
+  const tsearch = h('input', {type:'search', placeholder:'Search tasks or occupations…', 'aria-label':'Search tasks'});
+  const counter = h('span', {class:'mini'});
+  c5.append(h('div', {class:'controls'}, tsearch, counter));
+  const cols = [
+    {name:'Task', key:'task', render:(td,r0)=>{ td.style.whiteSpace='normal'; td.style.minWidth='260px';
+      td.textContent = r0.task; td.append(h('div', {class:'iso', text:r0.occ})); }},
+    {name:'Share', key:'pct', num:true, fmt:v=>fmtPct(v,2)},
+    {name:'Cost', key:'cost', num:true, fmt:fmtX},
+    {name:'Prompt', key:'pt', num:true, fmt:fmtX},
+    {name:'Compl.', key:'ct', num:true, fmt:fmtX},
+    {name:'Autom.', key:'auto', num:true, fmt:v=>v!=null?fmtPct(v,0):'–'},
+    {name:'n', key:'n', num:true, fmt:fmtInt},
+  ];
+  const tbl = makeTable(cols, te, {defaultSort:'pct', maxRows:60, counter});
+  tsearch.addEventListener('input', () => {
+    const q = tsearch.value.toLowerCase();
+    tbl.setData(te.filter(t => t.task.toLowerCase().includes(q) || (t.occ||'').toLowerCase().includes(q)));
+  });
+  c5.append(tbl.wrap);
+  grid.append(c5);
+};
+
+/* ============================ NOTES ============================ */
+RENDER.notes = sec => {
+  const p = h('div', {class:'prose'});
+  p.append(h('h3', {text:'What this is'}));
+  p.append(h('p', {text:'An independent exploration of the raw data behind Anthropic’s third Economic Index report (September 2025): one week of Claude.ai (Free + Pro) conversations aggregated by geography and facet, plus a privacy-preserved sample of first-party API traffic, both classified against O*NET tasks, request taxonomies and collaboration patterns. No conversation content is present — only aggregated counts and percentages.'}));
+  p.append(h('h3', {text:'Joins performed for this dashboard'}));
+  const ul = h('ul');
+  for (const t of [
+    'World Bank API — working-age population (SP.POP.1564.TO, 2024) and country metadata (region, FY2025 income classification), fetched July 2026.',
+    'IMF World Economic Outlook — nominal GDP (NGDPD, 2024) → GDP per working-age adult.',
+    'O*NET 20.1 database — Task Statements + Occupation Data: every task string matched to its occupations and SOC major groups (100% of the 2,618 Claude.ai and 2,056 API task strings matched).',
+    'US Census Bureau — state civilian population by age (SC-EST2024-AGESEX-CIV), ages 15–64.',
+    'GeoNames + world-atlas 110m — country codes and map geometry (Natural Earth projection, pre-rendered).',
+    'Taiwan population supplemented from NDC projections (World Bank has no series); a handful of territories (Réunion, Martinique, Guadeloupe, French Guiana, Jersey, Guernsey) lack population data and are shown without an index.',
+  ]) ul.append(h('li', {text:t}));
+  p.append(ul);
+  p.append(h('h3', {text:'How the derived metrics work'}));
+  const ul2 = h('ul');
+  for (const t of [
+    'Usage index — country share of geolocated conversations ÷ share of pooled working-age population (computed among countries with population data). Same construction per state within the US.',
+    'Automation vs augmentation — automation = directive + feedback loop; augmentation = learning + task iteration + validation; shares of classifiable collaboration (excluding “none” and unclassified).',
+    'Occupation (SOC) shares — each task’s usage share is split equally across the occupations containing that task statement, then summed by SOC major group over classified tasks.',
+    'Cost / token indices — provided in the source data as task-level means normalized to 1.0 = average across tasks; “share of compute” = usage share × cost index, renormalized.',
+    'Specialization (“over-indexes on”) — category share in a geography ÷ global (or national) share; only categories with a global share ≥0.4% and a local share ≥1% qualify, and only geographies with ≥1,000 conversations feed the per-category country lists.',
+  ]) ul2.append(h('li', {text:t}));
+  p.append(ul2);
+  p.append(h('h3', {text:'Read with care'}));
+  const ul3 = h('ul');
+  for (const t of [
+    'One week (Aug 4–11, 2025), Claude.ai Free & Pro only — no Enterprise/Team, no Claude Code, and the API sample covers first-party traffic only (no Bedrock/Vertex). A week when Claude Opus 4.1 launched mid-window.',
+    fmtPct(G.notClassifiedGeoPct) + ' of Claude.ai conversations could not be geolocated and are excluded from country shares; facet breakdowns are suppressed under 200 conversations per country (100 per state), matching AEI thresholds.',
+    'Task classification is automated (Claude-based classifiers over privacy-preserving summaries) — individual assignments are noisy; aggregates are the signal.',
+    'A task statement can belong to several occupations; fractional attribution is a modeling choice (the AEI report makes the same one).',
+    'Cost index reflects model price × tokens at the time, not customer spend; normalized means can be skewed by long-tail records.',
+    'This dashboard recomputes enrichments from raw counts, so numbers can differ slightly from the published AEI report (e.g., population vintage); headline patterns replicate: Israel and Singapore lead adoption, DC and Utah lead US states, and API usage is far more automation-heavy than Claude.ai.',
+  ]) ul3.append(h('li', {text:t}));
+  p.append(ul3);
+  p.append(h('h3', {text:'Sources'}));
+  const src = h('div', {class:'src'});
+  for (const [b, d, a] of [
+    ['Anthropic Economic Index v3', 'Raw data release, Aug 4–11 2025 window', 'anthropic.com/research (data via AEI release archive)'],
+    ['World Bank Open Data', 'SP.POP.1564.TO · country classifications', 'api.worldbank.org'],
+    ['IMF WEO Datamapper', 'NGDPD nominal GDP, 2024', 'imf.org/external/datamapper'],
+    ['O*NET Resource Center 20.1', 'Task Statements · Occupation Data', 'onetcenter.org (CC-BY / public domain)'],
+    ['US Census Bureau', 'SC-EST2024-AGESEX-CIV state population', 'census.gov'],
+    ['GeoNames · world-atlas', 'ISO codes · 110m geometry', 'geonames.org · npm/world-atlas'],
+  ]) src.append(h('div', {}, h('b',{text:b}), h('span',{text:d}), h('br'), h('a',{text:a})));
+  p.append(src);
+  p.append(h('p', {style:'margin-top:16px', text:'Built with hand-rolled SVG — no chart libraries. Palettes validated for colorblind separation (Machado 2009 ΔE) in both themes; every chart has a table or labeled twin.'}));
+  const nc = card('', 'Methodology', 'Notes, joins & caveats', null);
+  nc.append(p);
+  sec.append(nc);
+};
+
+/* boot */
+applyTheme();
+const initial = location.hash.slice(1);
+selectTab(TABS.some(t=>t[0]===initial) ? initial : 'overview');
+</script>
